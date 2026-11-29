@@ -34,7 +34,6 @@ const AIM_CURSOR_STEP := AIM_POSE_STEP / 8.0
 @onready var _cannon: Node2D = $Weapons/Cannon
 @onready var _laser: Node2D = $Weapons/Laser
 @onready var _grenade: Node2D = $Weapons/Grenade
-@onready var _grenade_label_marker: Marker2D = $Weapons/Grenade/Label
 @onready var _grapple: Node2D = $Weapons/Grapple
 @onready var _grapple_pivot: Node2D = $Weapons/Grapple/Pivot
 @onready var _weapons: Node2D = $Weapons
@@ -377,10 +376,14 @@ func aim_cursor_position() -> Vector2:
 
 
 func release_turret() -> Sprite2D:
-	if not _turret_sprite.visible:
+	if not has_carried_turret():
 		return null
 	_turret_sprite.hide()
 	return _turret_sprite
+
+
+func has_carried_turret() -> bool:
+	return _turret_sprite.visible
 
 
 func update_aim_pose(can_aim: bool, pose_aim_degrees: float, cursor_distance: float) -> void:
@@ -447,8 +450,18 @@ func direction_to_target(target: Vector2) -> Vector2:
 	return _muzzle_right.global_position.direction_to(target)
 
 
-func grenade_label_screen_position() -> Vector2:
-	return _grenade_label_marker.get_global_transform_with_canvas().origin
+func weapon_label_screen_position() -> Vector2:
+	var marker: Marker2D
+	match mode:
+		Mode.GRENADE:
+			marker = $Weapons/Grenade/Label
+		Mode.AIRSTRIKE:
+			marker = $Weapons/Airstrike/Label
+		Mode.TURRET:
+			marker = $Weapons/Turret/Label
+		Mode.MINES:
+			marker = $Weapons/Mines/Label
+	return marker.get_global_transform_with_canvas().origin
 
 
 func muzzle_origin() -> Vector2:

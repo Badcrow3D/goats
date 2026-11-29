@@ -2,14 +2,11 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 
 + Sound and music
 
-+ Launcher prox mines next
-+ add terrain damage to turret, little explosions
++ add terrain damage to turret bullets, little explosions
 + add little explosion to end of cannon shot or direct hit
 + scorch around cannon digging
 
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
-homing weapon starts out with a target cursor
-airstrike, turret weapon, mine launcher start with pixelfont1 v above them to show ready
 
 + try grenade circle collision shape
 + active goat arrow on ui layer, maybe larger and offscreen arrow too
@@ -34,7 +31,6 @@ on activate new goat or begin match, swish active bottom goat name plate so that
 
 + goat pixel emoji face reactions instead of voices, still add sound effects
 + targets and goals objects
-+ weapons as polygon
 + flag or wind speed meter, in addition to leaves
 
 ambient butterflies, maybe other critters

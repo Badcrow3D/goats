@@ -11,7 +11,7 @@ Open this project in Godot 4.7 and press F5 to run the arena. To run the same sc
 To rebind a control or add another key, mouse button, or controller input for the same action, open **Project > Project Settings > Input Map** in Godot. The console's text editing and submission use Godot's built-in UI actions.
 
 - **A / D** to walk.
-- **Tab** selects the next goat and centers the camera on it.
+- **Tab** selects the next goat and **R** selects the previous goat. Both center the camera on the selected goat. If the active goat dies, use either key to select a survivor.
 - **Z** cycles inactive goats’ nameplates from 2× (default) to 1×, then hidden, then back to 2×.
 - **Shift** switches the active goat to Goat Only mode.
 - **Q** cycles through Goat Only → Grapple → Missile → Grenade → Rockets → Cannon → Laser → Homing → Airstrike → Turret → Dirt → Mines → Goat Only.
