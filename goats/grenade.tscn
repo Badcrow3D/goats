@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dejfrdm88ghha" path="res://goats/grenade.gd" id="1_e5dnr"]
 
-[sub_resource type="RectangleShape2D" id="GrenadeShape"]
-size = Vector2(6, 6)
+[sub_resource type="CircleShape2D" id="GrenadeShape"]
+radius = 3.0
 
 [node name="GrenadeP" type="Node2D" unique_id=313679542]
 script = ExtResource("1_e5dnr")

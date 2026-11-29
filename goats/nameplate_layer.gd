@@ -151,5 +151,6 @@ func _place_plate(rect: Rect2, view: Rect2, occupied: Array[Rect2]) -> Vector2:
 func _remove_goat(goat: Goat) -> void:
 	_anchors.erase(goat)
 	_clear_elapsed.erase(goat)
+	_last_rects.clear()
 	if is_instance_valid(goat.nameplate):
 		goat.nameplate.queue_free()

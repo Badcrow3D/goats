@@ -4,7 +4,6 @@ const AIRSTRIKE := preload("res://goats/airstrike.tscn")
 const AIRSTRIKE_DRIFT_SPEED := 30.0
 const AIRSTRIKE_OFFSETS := [-30.0, -10.0, 10.0, 30.0]
 const AIRSTRIKE_DURATION := 0.5
-const Grenade := preload("res://goats/grenade.gd")
 const Goat := preload("res://goats/goat.gd")
 const MODE_SELECTION_ACTIONS := {
 	&"select_goat_mode": Goat.Mode.GOAT_ONLY,
@@ -133,6 +132,7 @@ const ROCKET_MAX_SPREAD_DEGREES := 5.0
 const ROCKET_SPEED_MULTIPLIER := 0.5
 const ROCKET_BLAST_RADIUS := 9
 const ROCKET_EXPLOSION_SCALE := 0.5
+const GOAT_DEATH_BLAST_DAMAGE := 25
 const Cannon := preload("res://goats/cannon.gd")
 const CANNON := preload("res://goats/cannon.tscn")
 const CANNON_SPREAD_DEGREES := 3.0
@@ -176,6 +176,7 @@ const TUNING_FLOORS := {
 @onready var arena_camera: Camera2D = $ArenaCamera
 @onready var background: TextureRect = $Sky/Background
 @onready var offscreen_arrow: Sprite2D = $GoatIndicator/Arrow
+@onready var grenade_fuse_label: Label = $GoatIndicator/GrenadeFuse
 @onready var zoom_pixelation: ColorRect = $ZoomEffect/Pixelation
 @onready var zoom_material: ShaderMaterial = zoom_pixelation.material
 @onready var camera_zoom_level := arena_camera.zoom.x
@@ -301,6 +302,7 @@ func _ready() -> void:
 		if target != active_goat:
 			target.mode = Goat.Mode.GOAT_ONLY
 		target.damaged.connect(_knock_back_goat.bind(target))
+		target.died.connect(_on_goat_died.bind(target))
 		target.mode_changed.connect(_on_goat_mode_changed.bind(target))
 		if teams.has(target.team_id):
 			teams[target.team_id].goats.append(target)
@@ -1066,9 +1068,20 @@ func _walk_direction() -> float:
 
 
 func _process(_delta: float) -> void:
+	grenade_fuse_label.visible = is_instance_valid(active_goat) and active_goat.mode == Goat.Mode.GRENADE
+	if active_goat == null:
+		offscreen_arrow.hide()
+		return
 	var screen := get_viewport_rect()
 	var goat_to_screen := active_goat.get_global_transform_with_canvas()
 	var body_on_screen := goat_to_screen * Rect2(active_goat.bitmap_body_rect())
+	if grenade_fuse_label.visible:
+		var fuse_text := str(grenade_fuse_seconds)
+		if grenade_fuse_label.text != fuse_text:
+			grenade_fuse_label.text = fuse_text
+			grenade_fuse_label.reset_size()
+		grenade_fuse_label.position = (active_goat.grenade_label_screen_position()
+				- grenade_fuse_label.size * 0.5).round()
 	if screen.intersects(body_on_screen):
 		offscreen_arrow.hide()
 		return
@@ -1106,6 +1119,8 @@ func _physics_process(delta: float) -> void:
 	while not pending_item_blasts.is_empty():
 		var blast: Callable = pending_item_blasts.pop_front()
 		blast.call()
+	if active_goat == null:
+		return
 	var previous_goat_position := active_goat.global_position
 	var direction := 0.0 if selecting_target else _walk_direction()
 	if selecting_target and not console.visible:
@@ -1171,9 +1186,12 @@ func _clear_target() -> void:
 
 
 func _select_next_goat() -> void:
-	var next_goat := goats[(goats.find(active_goat) + 1) % goats.size()]
-	if next_goat == active_goat:
+	if goats.size() <= 1:
 		return
+	_switch_active_goat(goats[(goats.find(active_goat) + 1) % goats.size()])
+
+
+func _switch_active_goat(next_goat: Goat) -> void:
 	_clear_target()
 	_cancel_jump()
 	is_charging_shot = false
@@ -1186,10 +1204,37 @@ func _select_next_goat() -> void:
 		active_goat.status = Goat.Status.ALIVE
 	active_goat = next_goat
 	$Nameplates.active_goat = active_goat
+	if active_goat == null:
+		_cancel_goat_camera_transition()
+		camera_follows_goat = false
+		camera_follow_armed = false
+		return
 	if active_goat.status == Goat.Status.ALIVE:
 		active_goat.status = Goat.Status.ACTIVE
 	_show_active_goat_arrow()
 	_pan_camera_to_active_goat()
+
+
+func _on_goat_died(target: Goat) -> void:
+	var hurtbox := target.get_hurtbox()
+	_queue_item_blast(
+		hurtbox.collider.global_position, GOAT_DEATH_BLAST_DAMAGE, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE
+	)
+	var index := goats.find(target)
+	goats.remove_at(index)
+	if teams.has(target.team_id):
+		teams[target.team_id].goats.erase(target)
+	_interrupt_rocket_burst(target)
+	if opening_nameplate_goat == target:
+		opening_nameplate_goat = null
+	if target == active_goat:
+		_switch_active_goat(goats[index % goats.size()] if not goats.is_empty() else null)
+	elif grapple_target == hurtbox:
+		_disconnect_grapple()
+	hurtbox.collision_layer = 0
+	target.hide()
+	target.nameplate.hide()
+	target.queue_free()
 
 
 func _show_active_goat_arrow() -> void:
@@ -1230,7 +1275,7 @@ func _on_goat_mode_changed(target: Goat) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _can_use_ground_controls():
+	if active_goat != null and not _can_use_ground_controls():
 		return
 	if event.is_action(&"reload_level"):
 		if event.is_action_pressed(&"reload_level"):
@@ -1243,6 +1288,12 @@ func _input(event: InputEvent) -> void:
 	if match_camera_intro:
 		return
 
+	if event.is_action_pressed(&"cancel"):
+		get_viewport().set_input_as_handled()
+		get_tree().quit()
+		return
+	if active_goat == null:
+		return
 	if event.is_action_pressed(&"select_next_goat"):
 		_select_next_goat()
 		get_viewport().set_input_as_handled()
@@ -1255,6 +1306,9 @@ func _input(event: InputEvent) -> void:
 	for action: StringName in MODE_SELECTION_ACTIONS:
 		if event.is_action_pressed(action):
 			if not grapple_attached:
+				if action == &"select_grenade":
+					grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
+							Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
 				if active_goat.mode == MODE_SELECTION_ACTIONS[action] and action in [&"select_homing", &"select_airstrike"]:
 					_clear_target()
 					is_charging_shot = false
@@ -1271,12 +1325,14 @@ func _input(event: InputEvent) -> void:
 		else:
 			walk_start_msec = 0
 		facing = direction
-	if event.is_action_pressed(&"cancel"):
-		get_viewport().set_input_as_handled()
-		get_tree().quit()
 
 
 func _handle_camera_input(event: InputEvent) -> void:
+	if event.is_action(&"toggle_pause"):
+		if event.is_action_pressed(&"toggle_pause"):
+			_toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action(&"toggle_console"):
 		if event.is_action_pressed(&"toggle_console"):
 			_toggle_console()
@@ -1300,7 +1356,7 @@ func _handle_camera_input(event: InputEvent) -> void:
 		$Nameplates.cycle_size()
 		get_viewport().set_input_as_handled()
 		return
-	if not _can_use_ground_controls() and not (
+	if active_goat != null and not _can_use_ground_controls() and not (
 			event is InputEventMouseMotion
 			or event.is_action(&"arena_pointer")
 			or (grapple_attached and (
@@ -1311,20 +1367,7 @@ func _handle_camera_input(event: InputEvent) -> void:
 	):
 		get_viewport().set_input_as_handled()
 		return
-	var tree := get_tree()
-	if event.is_action(&"toggle_pause"):
-		if event.is_action_pressed(&"toggle_pause"):
-			tree.paused = not tree.paused
-			if not tree.paused:
-				# A release during pause should cancel the charge instead of firing it.
-				if not jump_released and not Input.is_action_pressed(&"charge_jump"):
-					is_charging_jump = false
-				if not shot_released and not Input.is_action_pressed(&"charge_weapon"):
-					is_charging_shot = false
-			_update_mouse_mode()
-		get_viewport().set_input_as_handled()
-		return
-	if console.visible and not tree.paused:
+	if console.visible and not get_tree().paused:
 		return
 	if match_camera_intro:
 		if event.is_action(&"camera_zoom_in") or event.is_action(&"camera_zoom_out") \
@@ -1348,6 +1391,18 @@ func _handle_camera_input(event: InputEvent) -> void:
 		camera_target += event.relative * CAPTURED_MOUSE_SENSITIVITY / arena_camera.zoom
 		_clamp_camera_position()
 		get_viewport().set_input_as_handled()
+
+
+func _toggle_pause() -> void:
+	var tree := get_tree()
+	tree.paused = not tree.paused
+	if not tree.paused:
+		# A release during pause cancels the charge instead of firing it.
+		if not jump_released and not Input.is_action_pressed(&"charge_jump"):
+			is_charging_jump = false
+		if not shot_released and not Input.is_action_pressed(&"charge_weapon"):
+			is_charging_shot = false
+	_update_mouse_mode()
 
 
 func _pointer_position(event: InputEvent) -> Vector2:
@@ -1868,12 +1923,12 @@ func _zoom_camera(amount: int, anchor_offset: Vector2 = Vector2.ZERO) -> void:
 
 func _apply_camera_zoom(zoom_level: float, anchor_offset: Vector2) -> void:
 	last_manual_camera_msec = Time.get_ticks_msec()
-	if not camera_follows_goat:
+	if active_goat != null and not camera_follows_goat:
 		camera_follow_origin = terrain_view.to_local(active_goat.global_position)
 	var previous_zoom := arena_camera.zoom.x
 	# Keep the same world point under the screen anchor across the zoom step.
 	camera_target += anchor_offset / previous_zoom - anchor_offset / zoom_level
-	if match_camera_intro:
+	if match_camera_intro and active_goat != null:
 		camera_target = active_goat.global_position
 	arena_camera.zoom = Vector2.ONE * zoom_level
 	_clamp_camera_position()
@@ -1907,8 +1962,9 @@ func _interpolate_goat_camera(weight: float, start: Vector2) -> void:
 
 func _note_manual_camera_control() -> void:
 	last_manual_camera_msec = Time.get_ticks_msec()
-	camera_follow_origin = terrain_view.to_local(active_goat.global_position)
-	camera_follow_armed = true
+	if active_goat != null:
+		camera_follow_origin = terrain_view.to_local(active_goat.global_position)
+		camera_follow_armed = true
 	camera_follows_goat = false
 	_cancel_goat_camera_transition()
 
@@ -2052,15 +2108,20 @@ func _segment_box_entry(origin: Vector2, motion: Vector2, bounds: Rect2) -> floa
 
 func _fire_mine_burst() -> void:
 	var shooter := active_goat
+	var shooter_ref: WeakRef = weakref(shooter)
 	mine_burst = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	mine_burst.tween_interval(MINE_SHOT_INTERVAL)
-	mine_burst.tween_callback(_launch_mine.bind(shooter, SECOND_MINE_RANGE_MULTIPLIER))
+	mine_burst.tween_callback(func() -> void:
+		var remaining_shooter := shooter_ref.get_ref() as Goat
+		if remaining_shooter != null:
+			_launch_mine(remaining_shooter, SECOND_MINE_RANGE_MULTIPLIER)
+	)
 	mine_burst.finished.connect(func() -> void: mine_burst = null)
 	_launch_mine(shooter, 1.0)
 
 
 func _launch_mine(shooter: Goat, range_multiplier: float) -> void:
-	if not is_instance_valid(shooter) or shooter.health <= 0:
+	if shooter.health <= 0:
 		return
 	var mine := PROXIMITY_MINE.instantiate() as ProximityMine
 	mine.terrain_view = terrain_view

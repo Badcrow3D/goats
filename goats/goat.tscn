@@ -328,6 +328,9 @@ position = Vector2(0, -2)
 [node name="MuzzleTip" type="Marker2D" parent="Weapons/Grenade/MuzzleRight" unique_id=226036023]
 position = Vector2(9, 0)
 
+[node name="Label" type="Marker2D" parent="Weapons/Grenade" unique_id=719724404]
+position = Vector2(0, -14)
+
 [node name="MuzzleLeft" type="Marker2D" parent="Weapons/Grenade" unique_id=2131797783]
 position = Vector2(5, -2)
 

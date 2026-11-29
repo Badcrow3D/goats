@@ -2,6 +2,7 @@
 extends CharacterBody2D
 
 signal damaged(amount: int, hit_direction: Vector2)
+signal died
 signal mode_changed
 
 enum Facing { LEFT = -1, RIGHT = 1 }
@@ -33,6 +34,7 @@ const AIM_CURSOR_STEP := AIM_POSE_STEP / 8.0
 @onready var _cannon: Node2D = $Weapons/Cannon
 @onready var _laser: Node2D = $Weapons/Laser
 @onready var _grenade: Node2D = $Weapons/Grenade
+@onready var _grenade_label_marker: Marker2D = $Weapons/Grenade/Label
 @onready var _grapple: Node2D = $Weapons/Grapple
 @onready var _grapple_pivot: Node2D = $Weapons/Grapple/Pivot
 @onready var _weapons: Node2D = $Weapons
@@ -87,9 +89,12 @@ var _idle_rows_remaining := 0
 			_nameplate_label.text = goat_name
 @export var health := 100:
 	set(value):
-		health = value
+		health = maxi(value, 0)
 		if is_node_ready():
 			_update_health_bar()
+			if not Engine.is_editor_hint() and health == 0 and status != Status.DEAD:
+				status = Status.DEAD
+				died.emit()
 @export var energy := 100
 @export var facing_direction := Facing.RIGHT:
 	set(value):
@@ -442,6 +447,10 @@ func direction_to_target(target: Vector2) -> Vector2:
 	return _muzzle_right.global_position.direction_to(target)
 
 
+func grenade_label_screen_position() -> Vector2:
+	return _grenade_label_marker.get_global_transform_with_canvas().origin
+
+
 func muzzle_origin() -> Vector2:
 	return _muzzle_right.global_position
 
@@ -479,9 +488,8 @@ func bitmap_body_rect() -> Rect2i:
 
 
 func take_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
-	if amount <= 0:
+	if amount <= 0 or health <= 0:
 		return
-	health = maxi(health - amount, 0)
-	if health == 0:
-		status = Status.DEAD
-	damaged.emit(amount, hit_direction)
+	health -= amount
+	if health > 0:
+		damaged.emit(amount, hit_direction)

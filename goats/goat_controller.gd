@@ -3,6 +3,7 @@ extends Node2D
 const GoatState := preload("res://goats/goat.gd")
 const Projectile := preload("res://goats/projectile.gd")
 const GRENADE := preload("res://goats/grenade.tscn")
+const Grenade := preload("res://goats/grenade.gd")
 const MISSILE := preload("res://goats/missile.tscn")
 const Missile := preload("res://goats/missile.gd")
 const JUMP_CHARGE_FRAME_SECONDS := 0.08
@@ -16,6 +17,7 @@ const JUMP_CHARGE_FRAME_SECONDS := 0.08
 @export var bounce_stop_speed := 45.0
 
 var opening_nameplate_goat: GoatState
+var grenade_fuse_seconds := Grenade.DEFAULT_FUSE_SECONDS
 var active_goat: GoatState:
 	set(value):
 		if active_goat == value:
@@ -132,7 +134,7 @@ func _move_goat(target: GoatState, _delta: float) -> float:
 
 
 func _can_use_ground_controls() -> bool:
-	return _is_grounded(active_goat) and not active_goat.is_bouncing
+	return active_goat != null and _is_grounded(active_goat) and not active_goat.is_bouncing
 
 
 func _can_control_movement() -> bool:
@@ -231,6 +233,8 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 	if active_goat.mode == GoatState.Mode.HOMING:
 		scene = preload("res://goats/homing.tscn")
 	var projectile := scene.instantiate() as Projectile
+	if projectile is Grenade:
+		projectile.fuse_seconds = grenade_fuse_seconds
 	projectile.position = to_local(active_goat.muzzle_tip_position())
 	projectile.velocity = direction * projectile.speed * power
 	projectile.shooter_hurtbox = active_goat.get_hurtbox()

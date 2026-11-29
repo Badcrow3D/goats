@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c7fxelijw0yo3" path="res://goats/goatsgame.gd" id="2_test"]
 [ext_resource type="FontFile" uid="uid://cn2e5b80cewnv" path="res://assets/pixelfont2.png" id="5_ui_font"]
+[ext_resource type="FontFile" uid="uid://8w263iwhuhew" path="res://assets/pixelfont1.png" id="6_fuse_font"]
 [ext_resource type="Script" uid="uid://gbrhrcetl42" path="res://goats/wind_leaves.gd" id="10_wind_leaves"]
 [ext_resource type="Script" uid="uid://cg5jhrcddxahy" path="res://goats/wind_clouds.gd" id="11_wind_clouds"]
 [ext_resource type="Texture2D" uid="uid://bfch5ut2ygac1" path="res://levels/stripes.png" id="12_background"]
@@ -176,6 +177,14 @@ visible = false
 texture_filter = 1
 scale = Vector2(3, 3)
 texture = ExtResource("18_offscreen_arrow")
+
+[node name="GrenadeFuse" type="Label" parent="GoatIndicator"]
+visible = false
+texture_filter = 1
+mouse_filter = 2
+theme = SubResource("Theme_pixel_ui")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("6_fuse_font")
 
 [node name="Nameplates" type="CanvasLayer" parent="." unique_id=57894530]
 process_mode = 3

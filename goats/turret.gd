@@ -136,7 +136,6 @@ func _sample_movement(can_acquire: bool) -> GoatHurtbox:
 	var positions: Dictionary[GoatHurtbox, Vector2] = {}
 	var candidate: GoatHurtbox = null
 	for goat: GoatHurtbox in get_tree().get_nodes_in_group(&"goat_hurtboxes"):
-		# Goats at zero health can still move in the arena.
 		if goat.is_queued_for_deletion() or goat.get_parent().is_queued_for_deletion():
 			continue
 		var at := goat.global_position

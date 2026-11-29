@@ -9,7 +9,7 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
 homing weapon starts out with a target cursor
-airstrike, turret weapon, mine launcher start with down arrow above them to show ready
+airstrike, turret weapon, mine launcher start with pixelfont1 v above them to show ready
 
 + try grenade circle collision shape
 + active goat arrow on ui layer, maybe larger and offscreen arrow too
