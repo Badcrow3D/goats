@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://goats/dirt_drop.gd" id="1_dirt"]
+[ext_resource type="Texture2D" path="res://sprites/dirt-launcher.png" id="2_texture"]
+
+[node name="DirtProjectile" type="Sprite2D"]
+texture = ExtResource("2_texture")
+script = ExtResource("1_dirt")
+bounce_off_walls = true

@@ -14,14 +14,19 @@ To rebind a control or add another key, mouse button, or controller input for th
 - **Tab** selects the next goat and centers the camera on it.
 - **Z** cycles inactive goats’ nameplates from 2× (default) to 1×, then hidden, then back to 2×.
 - **Shift** switches the active goat to Goat Only mode.
-- **Q** cycles through Goat Only → Grapple → Missile → Grenade → Rockets → Cannon → Laser → Goat Only.
-- **1** selects Missile, **2** Grenade, **3** Rockets, **4** Cannon, and **5** Laser.
+- **Q** cycles through Goat Only → Grapple → Missile → Grenade → Rockets → Cannon → Laser → Homing → Airstrike → Turret → Dirt → Mines → Goat Only.
+- **1** selects Missile, **2** Grenade, **3** Rockets, **4** Cannon, **5** Laser, **6** Homing, **7** Airstrike, **8** Turret, **9** Dirt, and **0** Mines.
 - **E** selects Grapple mode. Aim with **W / S** and press **Space** to fire the grapple. Hold **W** to reel in and pull the goat toward the anchor. While airborne, hold **S** to lengthen the rope and use **A / D** to build swing momentum. Press **Space** again to release.
 - Tap **Enter** while grounded with the grapple connected to bounce into a swing. Each goat can bounce once every two seconds.
 - Hold **Enter** to charge a jump in Goat Only mode. Release to jump.
 - Hold **Space** to charge a shot in Missile or Grenade mode. Release to fire. Grenades bounce and explode four seconds after launch.
+- In Dirt mode, aim with **W / S** and hold **Space** to charge one shot. It reaches the same top launch speed as a Missile, bounces off walls, ceilings, and barrels, and settles when it lands on terrain.
 - In Rockets mode, aim with **W / S** and press **Space** to immediately fire three rockets, 250 ms apart. Each rocket flies straight at half the speed of a fully charged missile, at a random angle 3° to 6° to either side of your aim, and explodes on impact or after one second. Walking and aiming resume after the third launch.
 - In Cannon mode, aim with **W / S** and press **Space** to immediately fire one shot within 3° of your aim. It cuts through up to 35 pixels of solid terrain and deals 25 damage to the first goat or item it hits.
+- In Homing mode, press **Space** to place the target with the movement and aim keys. Press **Space** again to lock it, then aim and hold/release **Space** to launch. Select any weapon (including Homing) to cancel targeting.
+- In Airstrike mode, press **Space** to start targeting at the muzzle tip. Move the target with the movement and aim keys, then press **Space** again to drop four projectiles over half a second. The drops span 60 terrain pixels centered on the target and drift at 30 pixels per second in the direction the goat faces, regardless of wind.
+- In Turret mode, press **Space** to deploy a turret. It lands about one goat length ahead on level ground and plays its deployment animation. A deployed turret tracks the first goat that moves in its vision cone and fires eight shots, 100 ms apart. If the goat leaves the cone, the turret finishes the burst in the last direction it saw the goat. After the burst it waits five seconds. Its bullets stop at terrain. Select Turret again to reload the carried turret.
+- In Mines mode, press **Space** to launch two proximity mines in the direction the goat faces. The second launches 200 ms later and travels farther. Mines bounce off terrain and barrels, and each mine can detect nearby goats four seconds after it launches.
 - In Laser mode, aim with **W / S** and press **Space** to fire immediately. The beam reaches up to 150 terrain pixels and cuts a 16-pixel circle after 250 ms on the same spot. It lasts up to two seconds if it touches terrain, or one second in open air.
 - Goats keep their momentum in the air. By default, a drop of 64 world pixels below the last grounded position disables controls until the goat settles. A hard landing can cause a bounce. Use `set fall_control_loss_distance <pixels>` to change the threshold.
 - When a goat walks off an edge, it holds its current frame for the first 24 world pixels of the drop. Adjust the threshold in the console with `set fall_animation_distance 24`.

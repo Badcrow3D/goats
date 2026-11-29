@@ -2,8 +2,15 @@ extends Sprite2D
 
 signal deposited(grains: Dictionary[Vector2i, Color])
 
+const BOUNCE_RESTITUTION := 0.275
+const LevelItem := preload("res://goats/level_item.gd")
+
+@export var bounce_off_walls := false
+
 var terrain_view: TerrainView
+var solid_items: Array[LevelItem] = []
 var gravity: float
+var wind_acceleration := 0.0
 var max_spread_time: float
 var max_diagonal_steps: int
 var velocity := Vector2.ZERO
@@ -17,17 +24,18 @@ func _ready() -> void:
 	set_process(false)
 
 func _physics_process(delta: float) -> void:
+	velocity.x += wind_acceleration * delta
 	velocity.y += gravity * delta
 	var motion := velocity * delta
-	var terrain := terrain_view.terrain
-	# Sample the center at most one terrain pixel apart, as with missiles.
 	var steps := maxi(1, ceili(motion.length()))
-	for step in range(steps + 1):
-		var pixel := Vector2i((position + motion * (float(step) / steps)).floor())
-		if terrain.is_solid(pixel.x, pixel.y):
-			_begin_settling(pixel)
-			return
-	position += motion
+	if bounce_off_walls:
+		_move_bouncing(delta / steps, steps)
+	else:
+		_move_direct(motion, steps)
+	if texture == null:
+		return
+
+	var terrain := terrain_view.terrain
 	var half_width := texture.get_width() * 0.5
 	if (
 		position.y - texture.get_height() * 0.5 >= terrain.height
@@ -35,6 +43,49 @@ func _physics_process(delta: float) -> void:
 		or (velocity.x > 0.0 and position.x - half_width >= terrain.width)
 	):
 		queue_free()
+
+func _move_direct(motion: Vector2, steps: int) -> void:
+	var terrain := terrain_view.terrain
+	# Sample the center at most one terrain pixel apart, as with missiles.
+	for step in range(steps + 1):
+		var pixel := Vector2i((position + motion * (float(step) / steps)).floor())
+		if terrain.is_solid(pixel.x, pixel.y):
+			_begin_settling(pixel)
+			return
+	position += motion
+
+func _move_bouncing(step_time: float, steps: int) -> void:
+	var terrain := terrain_view.terrain
+	var item_bounds: Array[Rect2] = []
+	for item in solid_items:
+		if not item.is_queued_for_deletion():
+			item_bounds.append(item.collision_bounds_in(terrain_view))
+
+	# Test each axis from open air so a descending wall hit can't count as ground.
+	for step in steps:
+		var next_y := position + Vector2(0.0, velocity.y * step_time)
+		var vertical_pixel := Vector2i(next_y.floor())
+		if terrain.is_solid(vertical_pixel.x, vertical_pixel.y):
+			if velocity.y > 0.0:
+				_begin_settling(vertical_pixel)
+				return
+			velocity.y *= -BOUNCE_RESTITUTION
+		elif _enters_item(next_y, item_bounds):
+			velocity.y *= -BOUNCE_RESTITUTION
+		else:
+			position = next_y
+
+		var next_x := position + Vector2(velocity.x * step_time, 0.0)
+		if terrain.is_solid(floori(next_x.x), floori(next_x.y)) or _enters_item(next_x, item_bounds):
+			velocity.x *= -BOUNCE_RESTITUTION
+		else:
+			position = next_x
+
+func _enters_item(at: Vector2, item_bounds: Array[Rect2]) -> bool:
+	for bounds in item_bounds:
+		if bounds.has_point(at) and not bounds.has_point(position):
+			return true
+	return false
 
 func _begin_settling(center: Vector2i) -> void:
 	var stamp := texture.get_image()

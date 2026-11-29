@@ -228,6 +228,8 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 	if not active_goat.has_charge_weapon():
 		return null
 	var scene := GRENADE if active_goat.mode == GoatState.Mode.GRENADE else MISSILE
+	if active_goat.mode == GoatState.Mode.HOMING:
+		scene = preload("res://goats/homing.tscn")
 	var projectile := scene.instantiate() as Projectile
 	projectile.position = to_local(active_goat.muzzle_tip_position())
 	projectile.velocity = direction * projectile.speed * power

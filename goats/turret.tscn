@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://d3edq3jnxii8v"]
+
+[ext_resource type="Script" uid="uid://ffn1gtg4xpa1" path="res://goats/turret.gd" id="1_turret"]
+[ext_resource type="Texture2D" uid="uid://duse6xxva1we2" path="res://sprites/turret-9x10.png" id="2_texture"]
+[ext_resource type="Script" uid="uid://cnoewwriaxhj1" path="res://goats/turret_hurtbox.gd" id="3_hurtbox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8y3hr"]
+size = Vector2(8.5, 8)
+
+[node name="Turret" type="Sprite2D" unique_id=929258685]
+z_index = 10
+z_as_relative = false
+texture_filter = 1
+texture = ExtResource("2_texture")
+hframes = 13
+frame = 12
+script = ExtResource("1_turret")
+
+[node name="Area2D" type="Area2D" parent="." unique_id=486485200]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=123719014]
+position = Vector2(0.75, 1)
+shape = SubResource("RectangleShape2D_8y3hr")
+
+[node name="Vision" type="Area2D" parent="." unique_id=941981389]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Vision" unique_id=1379848789]
+position = Vector2(-6, 6)
+polygon = PackedVector2Array(11.77689, -4.7817516, 96, 29, 96, -45, 11.77689, -10.781752)
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=955928483]
+position = Vector2(5, -1)

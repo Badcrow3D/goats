@@ -11,6 +11,7 @@ const TRAIL_LAG_SAMPLES := 1
 
 
 var wind_acceleration := 0.0
+@export var facing_offset := 0.0
 @export var lifetime := 4.0
 @export var explode_on_timeout := false
 var distance_to_next_trail := FIRST_TRAIL_SAMPLE_DISTANCE
@@ -27,8 +28,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	delta = minf(lifetime, delta)
 	lifetime -= delta
-	velocity.x += wind_acceleration * delta
-	velocity.y += gravity * delta
+	_update_velocity(delta)
 	_face_velocity()
 	# Ignore the shooter only until the missile has cleared its hurtbox.
 	if is_instance_valid(shooter_hurtbox) and not impact_cast.shape.collide(
@@ -80,6 +80,11 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 
 
+func _update_velocity(delta: float) -> void:
+	velocity.x += wind_acceleration * delta
+	velocity.y += gravity * delta
+
+
 func _sample_trail(start: Vector2, motion: Vector2) -> void:
 	var distance := motion.length()
 	while distance_to_next_trail <= distance:
@@ -93,4 +98,4 @@ func _sample_trail(start: Vector2, motion: Vector2) -> void:
 func _face_velocity() -> void:
 	if velocity.is_zero_approx():
 		return
-	rotation = velocity.angle()
+	rotation = velocity.angle() + facing_offset

@@ -6,11 +6,12 @@ signal carved_terrain
 const PENETRATION_PIXELS := 35.0
 const SWEEP_EPSILON := 0.00001
 
+@export var terrain_penetration_pixels := PENETRATION_PIXELS
 @onready var collider: CollisionShape2D = $Area2D/CollisionShape2D
 @onready var impact_cast: ShapeCast2D = $Area2D/CollisionShape2D/ImpactCast
+@onready var penetration_left := terrain_penetration_pixels
 
 var terrain_view: TerrainView
-var penetration_left := PENETRATION_PIXELS
 # Keep charging distance through pixels erased by the previous tick until the front clears them.
 var cleared_at_front: Dictionary[Vector2i, bool] = {}
 
@@ -103,7 +104,7 @@ func _carve_path(to_terrain: Transform2D, direction: Vector2, distance: float) -
 				carved.append(pixel)
 			if hit.y > allowed:
 				cleared_at_front[pixel] = true
-	if not carved.is_empty():
+	if terrain_penetration_pixels > 0.0 and not carved.is_empty():
 		terrain_view.erase_pixels(carved)
 		carved_terrain.emit()
 	return allowed

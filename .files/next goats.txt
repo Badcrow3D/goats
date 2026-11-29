@@ -1,17 +1,20 @@
-Goats2 title screen logo, related to icon maybe, or draw Goats2 terrain with grass etc
+Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with grass etc
 
 + Sound and music
 
-use WASD for moving target reticle for homing and airstrike
++ Launcher prox mines next
++ add terrain damage to turret, little explosions
++ add little explosion to end of cannon shot or direct hit
++ scorch around cannon digging
 
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
+homing weapon starts out with a target cursor
+airstrike, turret weapon, mine launcher start with down arrow above them to show ready
+
++ try grenade circle collision shape
++ active goat arrow on ui layer, maybe larger and offscreen arrow too
 
 army bunker things, buildings on level
-prox mine should bonk into items, but other things shouldnt collide with prox mine
-
-artwork for homing airstrike dirt launchers, backpack or launcher for turret and mine
-try grenade circle collision shape
-active goat arrow on ui layer, maybe larger and offscreen arrow too
 
 address goat out of arena, shots out of arena
 turn, team and goat announcement, countdown timer, turn ready countdown
@@ -37,6 +40,9 @@ on activate new goat or begin match, swish active bottom goat name plate so that
 ambient butterflies, maybe other critters
 
 background parallax layers
+4k testing ideas and 1440p fullscreen 
+
+------------------------------------
 
 Main menu: New match, Teams, quit
 New match: add team, remove team, Teams, back
@@ -58,14 +64,13 @@ Walk Shift, Cycle Q, Grapple E,
 QE ACDGHLMRTW
 -bfijknoqsuvxyz
 
+cake and frosting with decorations theme
 grass and trees
 snow and mountain
 cliffs and dessert sand, cactus, rocks
 tropical and beach, palm trees, rocks
 alien, swamp, jungle, city, castle
 holiday themes level and outfits
-
-4k testing ideas
 
 level schema
 1920 x 1080 RGBa

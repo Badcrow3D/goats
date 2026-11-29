@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://8cps383vrqb8"]
 
+[ext_resource type="PackedScene" uid="uid://d3edq3jnxii8v" path="res://goats/turret.tscn" id="2_1rxlh"]
 [ext_resource type="Texture2D" uid="uid://dtk8305fl0qa7" path="res://sprites/cursor2.png" id="4_cursor"]
 [ext_resource type="Texture2D" uid="uid://dnq7vkaobym62" path="res://sprites/goat-24x24.png" id="7_layers"]
 [ext_resource type="Script" uid="uid://dhlyoougflpuv" path="res://goats/goat.gd" id="8_goat_state"]
@@ -232,16 +233,15 @@ visible = false
 position = Vector2(-3, -5)
 
 [node name="MuzzleRight" type="Marker2D" parent="Weapons/Grapple" unique_id=1775269853]
-position = Vector2(0, 6)
 
 [node name="MuzzleTip" type="Marker2D" parent="Weapons/Grapple/MuzzleRight" unique_id=1301534524]
 
 [node name="MuzzleLeft" type="Marker2D" parent="Weapons/Grapple" unique_id=1124373617]
-position = Vector2(5, 6)
+position = Vector2(5, 0)
 
 [node name="Pivot" type="Node2D" parent="Weapons/Grapple" unique_id=501015580]
 z_index = 1
-position = Vector2(0, 6)
+position = Vector2(0, 2)
 
 [node name="Polygon2D" type="Polygon2D" parent="Weapons/Grapple/Pivot" unique_id=1631897119]
 color = Color(0.4, 0.47843137, 0.21568628, 1)
@@ -256,20 +256,21 @@ uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015,
 [node name="Polygon2D3" type="Polygon2D" parent="Weapons/Grapple" unique_id=1603249165]
 position = Vector2(-1, 13)
 color = Color(0.5019608, 0.6156863, 0.30588236, 1)
-polygon = PackedVector2Array(-4, -4, -4, 0, 6, 0, 6, -4)
+polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
-[node name="Mount" type="Node2D" parent="Weapons/Grapple"]
+[node name="Mount" type="Node2D" parent="Weapons/Grapple" unique_id=1119706070]
 z_index = 2
+position = Vector2(0, -6)
 
 [node name="Polygon2D4" type="Polygon2D" parent="Weapons/Grapple/Mount" unique_id=44695609]
 position = Vector2(0, 11)
 color = Color(0.23529412, 0.23529412, 0.23529412, 1)
-polygon = PackedVector2Array(-3, -6, -3, -2, 3, -2, 3, -6)
+polygon = PackedVector2Array(-3, -4, -3, 0, 3, 0, 3, -4)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
 [node name="Polygon2D5" type="Polygon2D" parent="Weapons/Grapple/Mount" unique_id=768591409]
-position = Vector2(0, 11)
+position = Vector2(0, 13)
 polygon = PackedVector2Array(-1, -6, -1, -4, 1, -4, 1, -6)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
@@ -350,7 +351,7 @@ color = Color(0.5019608, 0.6156863, 0.30588236, 1)
 polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
-[node name="Mount" type="Node2D" parent="Weapons/Grenade"]
+[node name="Mount" type="Node2D" parent="Weapons/Grenade" unique_id=2108736178]
 z_index = 2
 
 [node name="Polygon2D4" type="Polygon2D" parent="Weapons/Grenade/Mount" unique_id=664763574]
@@ -401,7 +402,7 @@ color = Color(0.5019608, 0.6156863, 0.30588236, 1)
 polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
-[node name="Mount" type="Node2D" parent="Weapons/Rockets"]
+[node name="Mount" type="Node2D" parent="Weapons/Rockets" unique_id=1595808485]
 z_index = 2
 
 [node name="Polygon2D4" type="Polygon2D" parent="Weapons/Rockets/Mount" unique_id=11994959]
@@ -448,7 +449,7 @@ color = Color(0.5019608, 0.6156863, 0.30588236, 1)
 polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
-[node name="Mount" type="Node2D" parent="Weapons/Cannon"]
+[node name="Mount" type="Node2D" parent="Weapons/Cannon" unique_id=718910112]
 z_index = 2
 
 [node name="Polygon2D4" type="Polygon2D" parent="Weapons/Cannon/Mount" unique_id=128807928]
@@ -464,20 +465,20 @@ uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015,
 
 [node name="Laser" type="Node2D" parent="Weapons" unique_id=365166645]
 visible = false
-position = Vector2(-3, -5)
+position = Vector2(-3, -11)
 
 [node name="MuzzleRight" type="Marker2D" parent="Weapons/Laser" unique_id=1843756054]
-position = Vector2(0, 6)
+position = Vector2(0, 8)
 
 [node name="MuzzleTip" type="Marker2D" parent="Weapons/Laser/MuzzleRight" unique_id=324755671]
 position = Vector2(11, 0)
 
 [node name="MuzzleLeft" type="Marker2D" parent="Weapons/Laser" unique_id=1047612426]
-position = Vector2(5, 6)
+position = Vector2(5, 8)
 
 [node name="Pivot" type="Node2D" parent="Weapons/Laser" unique_id=538564872]
 z_index = 1
-position = Vector2(0, 4)
+position = Vector2(0, 6)
 
 [node name="Polygon2D" type="Polygon2D" parent="Weapons/Laser/Pivot" unique_id=110258552]
 position = Vector2(0, 2)
@@ -497,25 +498,238 @@ color = Color(0.23529412, 0.23529412, 0.23529412, 1)
 polygon = PackedVector2Array(-11, -3, -11, 1, -5, 1, -5, -3)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
-[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Laser" unique_id=1247614913]
-position = Vector2(-1, 13)
-color = Color(0.5019608, 0.6156863, 0.30588236, 1)
-polygon = PackedVector2Array(-4, -4, -4, 0, 6, 0, 6, -4)
-uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
-
-[node name="Mount" type="Node2D" parent="Weapons/Laser"]
+[node name="Mount" type="Node2D" parent="Weapons/Laser" unique_id=340005964]
 z_index = 2
 
 [node name="Polygon2D4" type="Polygon2D" parent="Weapons/Laser/Mount" unique_id=31405414]
 position = Vector2(0, 9)
 color = Color(0.23529412, 0.23529412, 0.23529412, 1)
-polygon = PackedVector2Array(-3, -4, -3, 0, 3, 0, 3, -4)
+polygon = PackedVector2Array(-3, -4, -3, 2, 3, 2, 3, -4)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
 
 [node name="Polygon2D5" type="Polygon2D" parent="Weapons/Laser/Mount" unique_id=2056653140]
 position = Vector2(0, 9)
 polygon = PackedVector2Array(-1, -4, -1, -2, 1, -2, 1, -4)
 uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Laser" unique_id=1247614913]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-4, -2, -4, 6, 6, 6, 6, -2)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Homing" type="Node2D" parent="Weapons" unique_id=589082962]
+visible = false
+position = Vector2(-3, -5)
+
+[node name="MuzzleRight" type="Marker2D" parent="Weapons/Homing" unique_id=1136804982]
+
+[node name="MuzzleTip" type="Marker2D" parent="Weapons/Homing/MuzzleRight" unique_id=2025002821]
+position = Vector2(16, 0)
+
+[node name="MuzzleLeft" type="Marker2D" parent="Weapons/Homing" unique_id=1606531134]
+position = Vector2(5, 0)
+
+[node name="Pivot" type="Node2D" parent="Weapons/Homing" unique_id=181584350]
+z_index = 1
+
+[node name="Polygon2D" type="Polygon2D" parent="Weapons/Homing/Pivot" unique_id=948879688]
+color = Color(0.4, 0.47843137, 0.21568628, 1)
+polygon = PackedVector2Array(-7, -3, -7, 3, 9, 3, 9, -3, 3, -3, 3, -5, -3, -5, -3, -3)
+uv = PackedVector2Array(-16.000008, -8, -16.000008, 0, 16, 0, 16, -8, 8, -8, 8, -16, 0, -16, 0, -8)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Weapons/Homing/Pivot" unique_id=1915141445]
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(9, -3, 9, 3, 11, 3, 11, -3)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Homing/Pivot" unique_id=185434031]
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(-9, -5, -9, 3, -7, 3, -7, -5)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D4" type="Polygon2D" parent="Weapons/Homing/Pivot" unique_id=596437973]
+color = Color(1, 0.24705882, 0.31764707, 1)
+polygon = PackedVector2Array(-9, -7, -9, -5, -7, -5, -7, -7)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Mount" type="Node2D" parent="Weapons/Homing" unique_id=1713662516]
+z_index = 2
+
+[node name="Polygon2D4" type="Polygon2D" parent="Weapons/Homing/Mount" unique_id=1721344835]
+position = Vector2(0, 5)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(-3, -6, -3, 0, 3, 0, 3, -6)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D5" type="Polygon2D" parent="Weapons/Homing/Mount" unique_id=1223720375]
+position = Vector2(0, 5)
+polygon = PackedVector2Array(-1, -6, -1, -4, 1, -4, 1, -6)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Homing" unique_id=1220764036]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Airstrike" type="Node2D" parent="Weapons" unique_id=957181092]
+visible = false
+position = Vector2(-3, -5)
+
+[node name="MuzzleTip" type="Marker2D" parent="Weapons/Airstrike" unique_id=1446005788]
+position = Vector2(31, 5)
+
+[node name="Polygon2D4" type="Polygon2D" parent="Weapons/Airstrike" unique_id=1544802985]
+z_index = 1
+position = Vector2(-4, 11)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(-3, -6, -3, 0, 3, 0, 3, -6)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D" type="Polygon2D" parent="Weapons/Airstrike" unique_id=1225860610]
+color = Color(0.4, 0.47843137, 0.21568628, 1)
+polygon = PackedVector2Array(-7, 1, -7, 3, 0, 3, 0, 1)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Weapons/Airstrike" unique_id=2029928790]
+position = Vector2(-10, 0)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(13, -1, 13, 3, 15, 3, 15, -1)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D5" type="Polygon2D" parent="Weapons/Airstrike" unique_id=1318234634]
+position = Vector2(-10, 0)
+color = Color(1, 0.24705882, 0.31764707, 1)
+polygon = PackedVector2Array(13, -3, 13, -1, 15, -1, 15, -3)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Airstrike" unique_id=563995030]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-8, -10, -8, 0, 6, 0, 6, -10)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Turret" type="Node2D" parent="Weapons" unique_id=631134229]
+visible = false
+position = Vector2(-3, -5)
+
+[node name="Turret" parent="Weapons/Turret" unique_id=482867543 instance=ExtResource("2_1rxlh")]
+position = Vector2(-1, -5)
+scale = Vector2(2, 2)
+frame = 0
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Turret" unique_id=2127729205]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="MuzzleRight" type="Marker2D" parent="Weapons/Turret" unique_id=799012]
+
+[node name="MuzzleTip" type="Marker2D" parent="Weapons/Turret/MuzzleRight" unique_id=911113697]
+
+[node name="MuzzleLeft" type="Marker2D" parent="Weapons/Turret" unique_id=799866344]
+position = Vector2(5, 0)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Weapons/Turret" unique_id=1874964021]
+position = Vector2(-20, 2)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(13, -1, 13, 11, 15, 11, 15, -1)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D7" type="Polygon2D" parent="Weapons/Turret" unique_id=996095755]
+position = Vector2(-20, 2)
+color = Color(1, 0.24705882, 0.31764707, 1)
+polygon = PackedVector2Array(13, -3, 13, -1, 15, -1, 15, -3)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="TurretP" type="Node2D" parent="Weapons/Turret" unique_id=1322797923]
+
+[node name="Dirt" type="Node2D" parent="Weapons" unique_id=577802558]
+visible = false
+position = Vector2(-3, -5)
+
+[node name="MuzzleRight" type="Marker2D" parent="Weapons/Dirt" unique_id=1591235268]
+position = Vector2(0, -2)
+
+[node name="MuzzleTip" type="Marker2D" parent="Weapons/Dirt/MuzzleRight" unique_id=2026226540]
+position = Vector2(21, 0)
+
+[node name="Smoke" type="Marker2D" parent="Weapons/Dirt/MuzzleRight" unique_id=1622105845]
+position = Vector2(11, 0)
+
+[node name="MuzzleLeft" type="Marker2D" parent="Weapons/Dirt" unique_id=1061447588]
+position = Vector2(5, -2)
+
+[node name="Pivot" type="Node2D" parent="Weapons/Dirt" unique_id=172996274]
+z_index = 1
+
+[node name="Polygon2D" type="Polygon2D" parent="Weapons/Dirt/Pivot" unique_id=2126542086]
+color = Color(0.4, 0.47843137, 0.21568628, 1)
+polygon = PackedVector2Array(-9, -5, -9, 1, -7, 1, -7, 3, 7, 3, 7, -7, -7, -7, -7, -5)
+uv = PackedVector2Array(-15.999992, 0, -15.999992, 7.999998, -8, 7.999998, -8, 15.999998, 16, 15.999998, 16, -16, -8, -16, -8, 0)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Weapons/Dirt/Pivot" unique_id=1330180899]
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(7, -7, 7, 3, 9, 3, 9, -7)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Mount" type="Node2D" parent="Weapons/Dirt" unique_id=1924642897]
+z_index = 2
+
+[node name="Polygon2D4" type="Polygon2D" parent="Weapons/Dirt/Mount" unique_id=665363914]
+position = Vector2(0, 5)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(-3, -6, -3, 0, 3, 0, 3, -6)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D5" type="Polygon2D" parent="Weapons/Dirt/Mount" unique_id=1573976928]
+position = Vector2(0, 5)
+polygon = PackedVector2Array(-1, -6, -1, -4, 1, -4, 1, -6)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Dirt" unique_id=1559365497]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Mines" type="Node2D" parent="Weapons" unique_id=152416156]
+visible = false
+position = Vector2(-3, -5)
+
+[node name="Polygon2D4" type="Polygon2D" parent="Weapons/Mines" unique_id=1830861332]
+z_index = 1
+position = Vector2(-4, 11)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(1, -8, 1, -6, 7, -6, 7, -8)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D" type="Polygon2D" parent="Weapons/Mines" unique_id=550266591]
+color = Color(0.4, 0.47843137, 0.21568628, 1)
+polygon = PackedVector2Array(-5, -3, -5, 3, 5, 3, 5, -3)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Weapons/Mines" unique_id=1565755186]
+position = Vector2(-10, 0)
+color = Color(0.23529412, 0.23529412, 0.23529412, 1)
+polygon = PackedVector2Array(15, -5, 15, 3, 17, 3, 17, -5)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Weapons/Mines" unique_id=1300859931]
+position = Vector2(-1, 13)
+color = Color(0.5019608, 0.6156863, 0.30588236, 1)
+polygon = PackedVector2Array(-4, -8, -4, 0, 6, 0, 6, -8)
+uv = PackedVector2Array(-55.999985, -16.000002, -56.000015, 8.000004, 56.000015, 7.9999986, 56.000015, -16.000002)
+
+[node name="MuzzleRight" type="Marker2D" parent="Weapons/Mines" unique_id=1044066871]
+
+[node name="MuzzleTip" type="Marker2D" parent="Weapons/Mines/MuzzleRight" unique_id=560648123]
+position = Vector2(11, 0)
+
+[node name="MuzzleLeft" type="Marker2D" parent="Weapons/Mines" unique_id=102152372]
+position = Vector2(5, 0)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2143000917]
 material = SubResource("ShaderMaterial_goat_palette")
@@ -554,8 +768,18 @@ script = ExtResource("9_hurtbox")
 position = Vector2(0, 3)
 shape = SubResource("Rectangle_hurtbox")
 
-[node name="AimCursor" type="Sprite2D" parent="." unique_id=1092474658]
+[node name="AimCursorTransform" type="RemoteTransform2D" parent="." unique_id=1898451037]
+remote_path = NodePath("../AimCursorLayer/Anchor")
+
+[node name="AimCursorLayer" type="CanvasLayer" parent="." unique_id=1738865962]
+layer = 5
+follow_viewport_enabled = true
+
+[node name="Anchor" type="Node2D" parent="AimCursorLayer" unique_id=1034803589]
+
+[node name="AimCursor" type="Sprite2D" parent="AimCursorLayer/Anchor" unique_id=1092474658]
 visible = false
+texture_filter = 1
 position = Vector2(37, -6)
 texture = ExtResource("4_cursor")
 

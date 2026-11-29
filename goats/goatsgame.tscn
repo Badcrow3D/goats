@@ -56,17 +56,17 @@ landing_pause_duration = 0.32
 z_index = 3
 
 [node name="Goat" parent="Goats" unique_id=163038628 instance=ExtResource("16_goat")]
-position = Vector2(1388, 1376)
+position = Vector2(1628, 1194)
 team_id = 1
 goat_name = "Player1"
+facing_direction = -1
 status = 0
 mode = 0
 
 [node name="Goat2" parent="Goats" unique_id=458998419 instance=ExtResource("16_goat")]
-position = Vector2(1421, 744)
+position = Vector2(1394, 1379)
 team_id = 1
 goat_name = "Goats2"
-facing_direction = -1
 mode = 0
 team_color = Color(1, 0.6666667, 0.1882353, 1)
 
@@ -86,7 +86,7 @@ mode = 0
 team_color = Color(0.3254902, 1, 0.42352942, 1)
 
 [node name="Goat5" parent="Goats" unique_id=1999858949 instance=ExtResource("16_goat")]
-position = Vector2(1781, 1127)
+position = Vector2(1429, 754)
 team_id = 1
 goat_name = "Team 5"
 facing_direction = -1
@@ -152,10 +152,10 @@ centered = false
 [node name="Items" type="Node2D" parent="." unique_id=985274432]
 
 [node name="Barrel" parent="Items" unique_id=1304777136 instance=ExtResource("19_barrel")]
-position = Vector2(1537, 1387)
+position = Vector2(1243, 1360)
 
 [node name="ProximityMine" parent="Items" unique_id=1765085012 instance=ExtResource("mine")]
-position = Vector2(1487, 1365)
+position = Vector2(1313, 1376)
 
 [node name="ZoomEffect" type="CanvasLayer" parent="." unique_id=2089918821]
 
@@ -217,6 +217,10 @@ layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBox_console_input")
 theme_override_styles/focus = SubResource("StyleBox_console_input_focus")
 keep_editing_on_text_submit = true
+
+[node name="TargetCursorLayer" type="CanvasLayer" parent="." unique_id=659972260]
+layer = 6
+follow_viewport_enabled = true
 
 [node name="ArenaCamera" type="Camera2D" parent="." unique_id=845076425]
 position = Vector2(1516, 1174)

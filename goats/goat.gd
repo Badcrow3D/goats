@@ -6,7 +6,7 @@ signal mode_changed
 
 enum Facing { LEFT = -1, RIGHT = 1 }
 enum Status { ACTIVE, ALIVE, DEAD }
-enum Mode { GOAT_ONLY = 0, GRAPPLE = 1, LAUNCHER = 2, GRENADE = 3, ROCKETS = 4, CANNON = 5, LASER = 6 }
+enum Mode { GOAT_ONLY, GRAPPLE, LAUNCHER, GRENADE, ROCKETS, CANNON, LASER, HOMING, AIRSTRIKE, TURRET, DIRT, MINES }
 
 const GoatHurtbox := preload("res://goats/goat_hurtbox.gd")
 const IDLE_SHEET := preload("res://sprites/goat_idle-24x24.png")
@@ -36,7 +36,14 @@ const AIM_CURSOR_STEP := AIM_POSE_STEP / 8.0
 @onready var _grapple: Node2D = $Weapons/Grapple
 @onready var _grapple_pivot: Node2D = $Weapons/Grapple/Pivot
 @onready var _weapons: Node2D = $Weapons
+@onready var _airstrike: Node2D = $Weapons/Airstrike
+@onready var _homing: Node2D = $Weapons/Homing
 @onready var _missile: Node2D = $Weapons/Missile
+@onready var _turret: Node2D = $Weapons/Turret
+@onready var _turret_sprite: Sprite2D = $Weapons/Turret/Turret
+@onready var _dirt: Node2D = $Weapons/Dirt
+@onready var _dirt_smoke: Marker2D = $Weapons/Dirt/MuzzleRight/Smoke
+@onready var _mines: Node2D = $Weapons/Mines
 var _pivot: Node2D
 @onready var _weapons_rest_position := _weapons.position
 var _muzzle_right: Marker2D
@@ -44,7 +51,7 @@ var _muzzle_left: Marker2D
 var _muzzle_tip: Marker2D
 @onready var _hurtbox: GoatHurtbox = $Hurtbox
 @onready var _collider: CollisionShape2D = $CollisionShape2D
-@onready var _aim_cursor: Sprite2D = $AimCursor
+@onready var _aim_cursor: Sprite2D = $AimCursorLayer/Anchor/AimCursor
 @onready var _jump_meter: Sprite2D = $ChargeMeters/Anchor/JumpChargeMeter
 @onready var _shot_meter: Sprite2D = $ChargeMeters/Anchor/ShotChargeMeter
 @onready var nameplate: Panel = $Nameplate
@@ -96,6 +103,8 @@ var _idle_rows_remaining := 0
 @export var status := Status.ALIVE
 @export var mode := Mode.LAUNCHER:
 	set(value):
+		if value == Mode.TURRET and is_node_ready():
+			_turret_sprite.show()
 		if mode == value:
 			return
 		mode = value
@@ -215,7 +224,7 @@ func set_nameplate_visible(visible_on_goat: bool) -> void:
 
 
 func has_charge_weapon() -> bool:
-	return mode == Mode.LAUNCHER or mode == Mode.GRENADE
+	return mode in [Mode.LAUNCHER, Mode.GRENADE, Mode.HOMING, Mode.DIRT]
 
 
 func _select_weapon() -> void:
@@ -226,9 +235,17 @@ func _select_weapon() -> void:
 		weapon = _rockets
 	elif mode == Mode.CANNON:
 		weapon = _cannon
+	elif mode == Mode.HOMING:
+		weapon = _homing
 	elif mode == Mode.LASER:
 		weapon = _laser
-	_pivot = weapon.get_node("Pivot")
+	elif mode == Mode.TURRET:
+		weapon = _turret
+	elif mode == Mode.DIRT:
+		weapon = _dirt
+	elif mode == Mode.MINES:
+		weapon = _mines
+	_pivot = weapon.get_node_or_null("Pivot")
 	_muzzle_right = weapon.get_node("MuzzleRight")
 	_muzzle_left = weapon.get_node("MuzzleLeft")
 	_muzzle_tip = _muzzle_right.get_node("MuzzleTip")
@@ -237,7 +254,7 @@ func _select_weapon() -> void:
 
 func _apply_weapon_facing() -> void:
 	_sync_equipment_pose()
-	for weapon: Node2D in [_missile, _grapple, _grenade, _rockets, _cannon, _laser]:
+	for weapon: Node2D in [_missile, _grapple, _grenade, _rockets, _cannon, _laser, _homing, _airstrike, _turret, _dirt, _mines]:
 		weapon.transform = Transform2D(Vector2.RIGHT * float(facing_direction), Vector2.DOWN, weapon.position)
 
 
@@ -350,13 +367,25 @@ func _sync_equipment_pose() -> void:
 
 
 
+func aim_cursor_position() -> Vector2:
+	return _aim_cursor.global_position
+
+
+func release_turret() -> Sprite2D:
+	if not _turret_sprite.visible:
+		return null
+	_turret_sprite.hide()
+	return _turret_sprite
+
+
 func update_aim_pose(can_aim: bool, pose_aim_degrees: float, cursor_distance: float) -> void:
 	_show_aim_cursor = can_aim and _is_standing()
 	_aim_pose_column = clampi(roundi((90.0 - pose_aim_degrees) / AIM_POSE_STEP), 0, AIM_POSE_FRAME_COUNT - 1)
 	var snapped_aim := snappedf(pose_aim_degrees, AIM_CURSOR_STEP)
 	var angle := deg_to_rad(snapped_aim)
-	_muzzle_right.rotation = -angle
-	_pivot.rotation = -angle
+	if _pivot != null:
+		_muzzle_right.rotation = -angle
+		_pivot.rotation = -angle
 	if _show_aim_cursor:
 		var origin := muzzle_origin()
 		var direction := aim_direction()
@@ -374,6 +403,11 @@ func _apply_mode_layers() -> void:
 	_cannon.visible = mode == Mode.CANNON and show_equipment
 	_laser.visible = mode == Mode.LASER and show_equipment
 	_grenade.visible = mode == Mode.GRENADE and show_equipment
+	_airstrike.visible = mode == Mode.AIRSTRIKE and show_equipment
+	_homing.visible = mode == Mode.HOMING and show_equipment
+	_turret.visible = mode == Mode.TURRET and show_equipment
+	_dirt.visible = mode == Mode.DIRT and show_equipment
+	_mines.visible = mode == Mode.MINES and show_equipment
 	_missile.visible = show_launcher
 	_aim_cursor.visible = _show_aim_cursor and show_equipment and mode != Mode.GOAT_ONLY and not aim_locked
 	_aim_pose.visible = _aim_cursor.visible and _is_standing() and not _bounce_pose.visible
@@ -421,7 +455,17 @@ func rocket_muzzle_positions() -> PackedVector2Array:
 
 
 func muzzle_tip_position() -> Vector2:
+	if mode == Mode.AIRSTRIKE:
+		return $Weapons/Airstrike/MuzzleTip.global_position
 	return _muzzle_tip.global_position
+
+
+func dirt_smoke_position() -> Vector2:
+	return _dirt_smoke.global_position
+
+
+func mines_muzzle_tip_position() -> Vector2:
+	return $Weapons/Mines/MuzzleRight/MuzzleTip.global_position
 
 
 func get_hurtbox() -> GoatHurtbox:

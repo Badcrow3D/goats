@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://nem5bmar8b8u" path="res://sprites/mine-7x5.png" id="2"]
 
 [sub_resource type="RectangleShape2D" id="MineShape"]
-size = Vector2(15, 11)
+size = Vector2(24, 17)
 
 [node name="ProximityMine" type="Area2D" unique_id=2034466997 groups=["level_items"]]
 collision_layer = 8
@@ -20,5 +20,5 @@ hframes = 4
 vframes = 6
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1083096886]
-position = Vector2(0.5, 0.5)
+position = Vector2(1, -2.5)
 shape = SubResource("MineShape")

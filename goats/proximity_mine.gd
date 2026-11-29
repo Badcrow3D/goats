@@ -1,6 +1,12 @@
 extends "res://goats/level_item.gd"
 
+const LevelItem := preload("res://goats/level_item.gd")
 const TRIGGER_RADIUS_RATIO := 0.75
+const LAUNCH_ACTIVATION_DELAY := 4.0
+const BOUNCE_RESTITUTION := 0.4
+const GROUND_BOUNCE_DRAG := 0.6
+const GROUND_DECELERATION := 300.0
+const MIN_BOUNCE_SPEED := 20.0
 const FRAME_SECONDS := 0.08
 const PEAK_DAMAGE := 35
 enum Row { IDLE, ARMED, RIGHT, LEFT, ARMED_RIGHT, ARMED_LEFT }
@@ -12,6 +18,13 @@ var fuse_elapsed := 0.0
 var velocity := Vector2.ZERO
 var animation_elapsed := 0.0
 var get_blast_radius: Callable
+var solid_items: Array[LevelItem] = []
+var _activation_time_remaining := 0.0
+
+
+func launch(initial_velocity: Vector2) -> void:
+	velocity = initial_velocity
+	_activation_time_remaining = LAUNCH_ACTIVATION_DELAY
 
 
 func apply_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
@@ -24,7 +37,8 @@ func _physics_process(delta: float) -> void:
 	if terrain_view == null or is_queued_for_deletion():
 		return
 	_move_mine(delta)
-	if fuse_duration == 0.0 and _goat_in_range():
+	_activation_time_remaining = maxf(0.0, _activation_time_remaining - delta)
+	if is_zero_approx(_activation_time_remaining) and fuse_duration == 0.0 and _goat_in_range():
 		fuse_duration = randi_range(1, 12) * 0.25
 	if fuse_duration > 0.0:
 		fuse_elapsed += delta
@@ -66,19 +80,65 @@ func _goat_in_range() -> bool:
 func _move_mine(delta: float) -> void:
 	velocity.y += FALL_GRAVITY * delta
 	var bounds := collision_bounds_in(terrain_view)
-	var foot := Vector2(bounds.get_center().x, bounds.end.y)
-	var travel := velocity * delta / terrain_view.global_scale
+	var start := bounds.position
+	var pixel_scale := terrain_view.global_scale
+	var travel := velocity * delta / pixel_scale
 	var steps := maxi(1, ceili(maxf(absf(travel.x), absf(travel.y))))
-	var step := travel / steps
-	var start := foot
-	for i in steps:
-		var next := foot + step
-		if terrain_view.terrain.is_solid(floori(next.x), floori(next.y)):
-			if step.y >= 0 and floori(next.y) >= floori(foot.y):
-				foot.y = floorf(next.y)
-			velocity = Vector2.ZERO
-			break
-		foot = next
-	global_position = terrain_view.to_global(terrain_view.to_local(global_position) + foot - start)
-	if foot.y - bounds.size.y >= terrain_view.terrain.height and fuse_duration == 0.0:
+	var step_scale := Vector2(delta, delta) / (pixel_scale * steps)
+	var item_bounds: Array[Rect2] = []
+	for item in solid_items:
+		if not item.is_queued_for_deletion():
+			item_bounds.append(item.collision_bounds_in(terrain_view))
+
+	for step in steps:
+		var motion_y := Vector2(0.0, velocity.y * step_scale.y)
+		if _motion_is_blocked(bounds, motion_y, item_bounds):
+			if velocity.y > 0.0:
+				if velocity.y >= MIN_BOUNCE_SPEED:
+					velocity.x *= GROUND_BOUNCE_DRAG
+				else:
+					velocity.x = move_toward(velocity.x, 0.0, GROUND_DECELERATION * delta)
+			velocity.y = _bounce_speed(velocity.y)
+		else:
+			bounds.position += motion_y
+
+		var motion_x := Vector2(velocity.x * step_scale.x, 0.0)
+		if _motion_is_blocked(bounds, motion_x, item_bounds):
+			velocity.x = _bounce_speed(velocity.x)
+		else:
+			bounds.position += motion_x
+
+	global_position = terrain_view.to_global(terrain_view.to_local(global_position) + bounds.position - start)
+	if bounds.position.y >= terrain_view.terrain.height and fuse_duration == 0.0:
 		queue_free()
+
+
+func _bounce_speed(speed: float) -> float:
+	return -speed * BOUNCE_RESTITUTION if absf(speed) >= MIN_BOUNCE_SPEED else 0.0
+
+
+func _motion_is_blocked(bounds: Rect2, motion: Vector2, item_bounds: Array[Rect2]) -> bool:
+	if motion == Vector2.ZERO:
+		return false
+	var next := Rect2(bounds.position + motion, bounds.size)
+	# Only test newly covered terrain pixels so a mine can leave an overlap created by dirt or at the muzzle.
+	var start := Vector2i(next.position.floor())
+	var end := Vector2i(next.end.ceil())
+	if motion.x > 0.0:
+		start.x = ceili(bounds.end.x)
+	elif motion.x < 0.0:
+		end.x = floori(bounds.position.x)
+	elif motion.y > 0.0:
+		start.y = ceili(bounds.end.y)
+	else:
+		end.y = floori(bounds.position.y)
+	var size := end - start
+	if size.x > 0 and size.y > 0 and not terrain_view.terrain.rect_is_free(start.x, start.y, size.x, size.y):
+		return true
+
+	for item in item_bounds:
+		if next.intersects(item) and (
+			not bounds.intersects(item) or motion.dot(item.get_center() - bounds.get_center()) > 0.0
+		):
+			return true
+	return false

@@ -2,6 +2,7 @@ extends Node2D
 
 const GoatHurtbox := preload("res://goats/goat_hurtbox.gd")
 const LevelItem := preload("res://goats/level_item.gd")
+const DEFAULT_SPEED := 220.0
 
 var shooter_hurtbox: GoatHurtbox
 
@@ -11,7 +12,7 @@ signal impacted
 @warning_ignore("unused_signal")
 signal exploded_at(pixel: Vector2i, direct_hit: Area2D, travel_direction: Vector2)
 
-@export var speed := 220.0
+@export var speed := DEFAULT_SPEED
 @export var gravity := 400.0
 @export var blast_damage := 50
 

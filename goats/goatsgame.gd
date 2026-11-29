@@ -1,5 +1,9 @@
 extends "res://goats/goat_controller.gd"
 
+const AIRSTRIKE := preload("res://goats/airstrike.tscn")
+const AIRSTRIKE_DRIFT_SPEED := 30.0
+const AIRSTRIKE_OFFSETS := [-30.0, -10.0, 10.0, 30.0]
+const AIRSTRIKE_DURATION := 0.5
 const Grenade := preload("res://goats/grenade.gd")
 const Goat := preload("res://goats/goat.gd")
 const MODE_SELECTION_ACTIONS := {
@@ -9,13 +13,30 @@ const MODE_SELECTION_ACTIONS := {
 	&"select_grenade": Goat.Mode.GRENADE,
 	&"select_rockets": Goat.Mode.ROCKETS,
 	&"select_cannon": Goat.Mode.CANNON,
+	&"select_homing": Goat.Mode.HOMING,
+	&"select_airstrike": Goat.Mode.AIRSTRIKE,
 	&"select_laser": Goat.Mode.LASER,
+	&"select_turret": Goat.Mode.TURRET,
+	&"select_dirt": Goat.Mode.DIRT,
+	&"select_mines": Goat.Mode.MINES,
 }
 const GOAT_SCENE := preload("res://goats/goat.tscn")
 const GoatHurtbox := preload("res://goats/goat_hurtbox.gd")
 const LevelItem := preload("res://goats/level_item.gd")
 const ProximityMine := preload("res://goats/proximity_mine.gd")
+const PROXIMITY_MINE := preload("res://goats/proximity_mine.tscn")
+const MINE_SHOT_INTERVAL := 0.2
+const MINE_LAUNCH_VELOCITY := Vector2(120.0, -35.0)
+const SECOND_MINE_RANGE_MULTIPLIER := 1.35
 const DirtDrop := preload("res://goats/dirt_drop.gd")
+const DIRT_PROJECTILE := preload("res://goats/dirt_projectile.tscn")
+const TURRET := preload("res://goats/turret.tscn")
+const TURRET_BULLET := preload("res://goats/bullet.tscn")
+const Turret := preload("res://goats/turret.gd")
+const TurretHurtbox := preload("res://goats/turret_hurtbox.gd")
+const TURRET_BLAST_DAMAGE := 25
+# The standing goat sprite is 12 pixels long at 2x scale.
+const TURRET_PLACEMENT_DISTANCE := 32.0
 const WindLeaves := preload("res://goats/wind_leaves.gd")
 const Crow := preload("res://goats/crow.gd")
 const CROW_SPAWN_INTERVAL := 10.0
@@ -176,13 +197,20 @@ var dirt_diagonal_steps := 2
 var scorch_radius_modifier := 3.0
 var level_filename := DEFAULT_LEVEL
 var walk_start_msec := 0
+const Homing := preload("res://goats/homing.gd")
+const TARGET_CURSOR_SPEED := 240.0
+var target_marker: Sprite2D
+var selecting_target := false
 var shot_charge := 0.0
 var is_charging_shot := false
 var shot_released := false
 var outstanding_rockets := 0
+var outstanding_airstrike_drops := 0
 var rocket_burst: Tween
 var rocket_burst_shooter: Goat
+var mine_burst: Tween
 var active_projectile: Projectile
+var launched_turret: Turret
 var active_dirt_drops := 0
 var blast_hit_goats: Array[Goat] = []
 var pending_item_blasts: Array[Callable] = []
@@ -407,6 +435,7 @@ func _setup_level() -> void:
 			var offset := grounded.position - bounds.position
 			if child is ProximityMine:
 				child.get_blast_radius = _blast_radius_pixels
+				child.solid_items = solid_items
 				if offset.y > 0.0:
 					offset.y = 0.0 # Let the mine fall to the sampled surface during play.
 			child.global_position = terrain_view.to_global(terrain_view.to_local(child.global_position) + offset)
@@ -1078,7 +1107,12 @@ func _physics_process(delta: float) -> void:
 		var blast: Callable = pending_item_blasts.pop_front()
 		blast.call()
 	var previous_goat_position := active_goat.global_position
-	var direction := _walk_direction()
+	var direction := 0.0 if selecting_target else _walk_direction()
+	if selecting_target and not console.visible:
+		var movement := Input.get_vector(&"walk_left", &"walk_right", &"aim_up", &"aim_down")
+		target_marker.position = (target_marker.position + movement * TARGET_CURSOR_SPEED * delta).clamp(
+			arena_bounds.position, arena_bounds.end - Vector2.ONE
+		)
 	for target in goats:
 		target.grapple_bounce_cooldown = maxf(0.0, target.grapple_bounce_cooldown - delta)
 		if grapple_attached and target == active_goat:
@@ -1103,8 +1137,8 @@ func _physics_process(delta: float) -> void:
 				grapple_line.hide()
 
 	var can_aim := (
-		not match_camera_intro
-		and active_goat.mode != Goat.Mode.GOAT_ONLY
+		not match_camera_intro and not selecting_target
+		and active_goat.mode not in [Goat.Mode.GOAT_ONLY, Goat.Mode.AIRSTRIKE, Goat.Mode.TURRET, Goat.Mode.MINES]
 		and _can_control_movement()
 		and is_zero_approx(direction)
 	)
@@ -1129,10 +1163,18 @@ func _update_charge_meters() -> void:
 	active_goat.update_shot_meter(is_charging_shot, shot_charge / fire_charge_time)
 
 
+func _clear_target() -> void:
+	selecting_target = false
+	if target_marker != null:
+		target_marker.queue_free()
+		target_marker = null
+
+
 func _select_next_goat() -> void:
 	var next_goat := goats[(goats.find(active_goat) + 1) % goats.size()]
 	if next_goat == active_goat:
 		return
+	_clear_target()
 	_cancel_jump()
 	is_charging_shot = false
 	shot_released = false
@@ -1174,6 +1216,7 @@ func _show_active_goat_arrow() -> void:
 func _on_goat_mode_changed(target: Goat) -> void:
 	if target != active_goat:
 		return
+	_clear_target()
 	if target.mode != Goat.Mode.GRAPPLE:
 		_disconnect_grapple()
 	if target.mode != Goat.Mode.LASER:
@@ -1212,11 +1255,15 @@ func _input(event: InputEvent) -> void:
 	for action: StringName in MODE_SELECTION_ACTIONS:
 		if event.is_action_pressed(action):
 			if not grapple_attached:
+				if active_goat.mode == MODE_SELECTION_ACTIONS[action] and action in [&"select_homing", &"select_airstrike"]:
+					_clear_target()
+					is_charging_shot = false
+					shot_released = false
 				active_goat.mode = MODE_SELECTION_ACTIONS[action]
 			get_viewport().set_input_as_handled()
 			return
 	var walk_left := event.is_action_pressed(&"walk_left")
-	if (walk_left or event.is_action_pressed(&"walk_right")) \
+	if not selecting_target and (walk_left or event.is_action_pressed(&"walk_right")) \
 			and rocket_burst == null and not grapple_attached and _can_control_movement() and not is_charging_jump:
 		var direction := -1.0 if walk_left else 1.0
 		if not _mode_allows_jump() and direction != facing:
@@ -1347,6 +1394,10 @@ func _drop_dirt(at: Vector2) -> void:
 func _spawn_dirt(at: Vector2, stamp: Texture2D, launch_velocity := Vector2.ZERO) -> void:
 	var dirt := DirtDrop.new()
 	dirt.texture = stamp
+	_add_dirt_drop(dirt, at, launch_velocity)
+
+
+func _add_dirt_drop(dirt: DirtDrop, at: Vector2, launch_velocity: Vector2) -> void:
 	dirt.position = at
 	dirt.velocity = launch_velocity / terrain_view.scale
 	dirt.terrain_view = terrain_view
@@ -1411,6 +1462,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"fire_grapple"):
 			_fire_grapple()
 		get_viewport().set_input_as_handled()
+	elif event.is_action(&"charge_weapon") and active_goat.mode in [Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE] and (selecting_target or target_marker == null):
+		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
+			if selecting_target:
+				if active_goat.mode == Goat.Mode.AIRSTRIKE:
+					_fire_airstrike(target_marker.position.x)
+					_clear_target()
+				else:
+					selecting_target = false
+			else:
+				target_marker = Sprite2D.new()
+				target_marker.texture = preload("res://sprites/cursor3.png")
+				target_marker.position = to_local(active_goat.muzzle_tip_position() if active_goat.mode == Goat.Mode.AIRSTRIKE else active_goat.aim_cursor_position())
+				target_marker.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				$TargetCursorLayer.add_child(target_marker)
+				selecting_target = true
+		get_viewport().set_input_as_handled()
 	elif event.is_action(&"charge_weapon") and active_goat.mode == Goat.Mode.ROCKETS:
 		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
 			_fire_rocket_burst()
@@ -1422,6 +1489,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action(&"charge_weapon") and active_goat.mode == Goat.Mode.LASER:
 		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
 			_fire_laser()
+		get_viewport().set_input_as_handled()
+	elif event.is_action(&"charge_weapon") and active_goat.mode == Goat.Mode.TURRET:
+		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
+			_fire_turret()
+		get_viewport().set_input_as_handled()
+	elif event.is_action(&"charge_weapon") and active_goat.mode == Goat.Mode.MINES:
+		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
+			_fire_mine_burst()
 		get_viewport().set_input_as_handled()
 	elif event.is_action(&"charge_jump") and _mode_allows_jump():
 		if grapple_attached:
@@ -1901,9 +1976,103 @@ func _update_shot_charge(delta: float) -> void:
 
 	var charge_ratio := minf(shot_charge / fire_charge_time, 1.0)
 	var power := lerpf(fire_min_amount, fire_max_amount, charge_ratio)
-	_fire_projectile(active_goat.aim_direction(), power)
+	var direction := active_goat.aim_direction()
+	if active_goat.mode == Goat.Mode.DIRT:
+		_fire_dirt(direction, power)
+	else:
+		_fire_projectile(direction, power)
 	is_charging_shot = false
 	shot_released = false
+
+
+func _fire_turret() -> void:
+	var carried_turret := active_goat.release_turret()
+	if carried_turret == null:
+		return
+	var landing_target := active_goat.to_global(Vector2(
+		goat_body.get_center().x + facing * TURRET_PLACEMENT_DISTANCE, goat_body.end.y
+	))
+	launched_turret = TURRET.instantiate() as Turret
+	launched_turret.destroyed.connect(_queue_item_blast.bind(
+		TURRET_BLAST_DAMAGE, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE
+	))
+	launched_turret.shot_requested.connect(_fire_turret_bullet.bind(launched_turret))
+	terrain_view.add_child(launched_turret)
+	launched_turret.launch(carried_turret.global_transform, landing_target)
+	var sprite_bounds := carried_turret.get_rect()
+	var base_center := carried_turret.to_global(Vector2(sprite_bounds.get_center().x, sprite_bounds.end.y))
+	_spawn_trail_smoke(to_local(base_center), 0, 0.0)
+
+
+func _fire_dirt(direction: Vector2, power: float) -> void:
+	var dirt := DIRT_PROJECTILE.instantiate() as DirtDrop
+	dirt.solid_items = solid_items
+	dirt.wind_acceleration = (float(wind_speed) / wind_max) * wind_scale / terrain_view.scale.x
+	var muzzle_tip := terrain_view.to_local(active_goat.muzzle_tip_position())
+	var muzzle_base := terrain_view.to_local(active_goat.muzzle_origin())
+	var body_center := terrain_view.to_local(active_goat.to_global(Rect2(goat_body).get_center()))
+	var base_pixel := Vector2i(muzzle_base.floor())
+	if terrain.is_solid(base_pixel.x, base_pixel.y):
+		muzzle_base = body_center
+	var item_bounds: Array[Rect2] = []
+	for item in solid_items:
+		if not item.is_queued_for_deletion():
+			var bounds := item.collision_bounds_in(terrain_view)
+			item_bounds.append(bounds)
+			if bounds.has_point(muzzle_base):
+				muzzle_base = body_center
+	var muzzle_motion := muzzle_tip - muzzle_base
+	var terrain_hit := _terrain_hit_fraction(muzzle_base, muzzle_motion)
+	var hit_fraction := terrain_hit if terrain_hit >= 0.0 else INF
+	for bounds in item_bounds:
+		hit_fraction = minf(hit_fraction, _segment_box_entry(muzzle_base, muzzle_motion, bounds))
+	var origin := muzzle_tip
+	if hit_fraction < INF:
+		# Start just before the first obstruction so a close wall or item can catch the shot.
+		origin = muzzle_base.move_toward(muzzle_tip, maxf(0.0, muzzle_motion.length() * hit_fraction - 0.01))
+	_add_dirt_drop(dirt, origin, direction * Projectile.DEFAULT_SPEED * power)
+	_spawn_trail_smoke(to_local(active_goat.dirt_smoke_position()), 1, 0.0)
+
+
+func _segment_box_entry(origin: Vector2, motion: Vector2, bounds: Rect2) -> float:
+	# Intersect the time intervals in which the point is inside each axis of the box.
+	var entry := 0.0
+	var exit := INF
+	for axis in 2:
+		if motion[axis] == 0.0:
+			if origin[axis] < bounds.position[axis] or origin[axis] >= bounds.end[axis]:
+				return INF
+			continue
+		var first := (bounds.position[axis] - origin[axis]) / motion[axis]
+		var second := (bounds.end[axis] - origin[axis]) / motion[axis]
+		entry = maxf(entry, minf(first, second))
+		exit = minf(exit, maxf(first, second))
+	return entry if entry < exit and entry <= 1.0 else INF
+
+
+func _fire_mine_burst() -> void:
+	var shooter := active_goat
+	mine_burst = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	mine_burst.tween_interval(MINE_SHOT_INTERVAL)
+	mine_burst.tween_callback(_launch_mine.bind(shooter, SECOND_MINE_RANGE_MULTIPLIER))
+	mine_burst.finished.connect(func() -> void: mine_burst = null)
+	_launch_mine(shooter, 1.0)
+
+
+func _launch_mine(shooter: Goat, range_multiplier: float) -> void:
+	if not is_instance_valid(shooter) or shooter.health <= 0:
+		return
+	var mine := PROXIMITY_MINE.instantiate() as ProximityMine
+	mine.terrain_view = terrain_view
+	mine.get_blast_radius = _blast_radius_pixels
+	mine.solid_items = solid_items
+	mine.exploded.connect(_queue_item_blast)
+	mine.position = $Items.to_local(shooter.mines_muzzle_tip_position())
+	mine.launch(Vector2(
+		MINE_LAUNCH_VELOCITY.x * shooter.facing_direction * range_multiplier,
+		MINE_LAUNCH_VELOCITY.y
+	))
+	$Items.add_child(mine)
 
 
 func _fire_rocket_burst() -> void:
@@ -1949,18 +2118,55 @@ func _launch_rocket(origin: Vector2, direction: Vector2, shooter: GoatHurtbox) -
 	add_child(rocket)
 
 
+func _fire_airstrike(target_x: float) -> void:
+	var facing_sign := float(active_goat.facing_direction)
+	var burst := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	outstanding_airstrike_drops += AIRSTRIKE_OFFSETS.size()
+	for index in AIRSTRIKE_OFFSETS.size():
+		var offset: float = AIRSTRIKE_OFFSETS[index] * terrain_view.scale.x * facing_sign
+		var spawn_x := target_x + offset
+		if index == 0:
+			_drop_airstrike(spawn_x, facing_sign)
+		else:
+			burst.tween_interval(AIRSTRIKE_DURATION / (AIRSTRIKE_OFFSETS.size() - 1))
+			burst.tween_callback(_drop_airstrike.bind(spawn_x, facing_sign))
+
+
+func _drop_airstrike(spawn_x: float, facing_sign: float) -> void:
+	var shot := AIRSTRIKE.instantiate() as Missile
+	shot.position = Vector2(spawn_x, arena_bounds.position.y)
+	shot.velocity.x = AIRSTRIKE_DRIFT_SPEED * facing_sign
+	shot.lifetime = sqrt(2.0 * arena_bounds.size.y / shot.gravity) + 1.0
+	shot.terrain = terrain
+	shot.terrain_pixel_size = terrain_view.scale
+	shot.exploded_at.connect(_apply_projectile_blast.bind(shot.blast_damage))
+	shot.impacted.connect(_roll_wind)
+	shot.tree_exited.connect(func(): outstanding_airstrike_drops -= 1)
+	add_child(shot)
+
+
 func _fire_cannon() -> void:
-	var shot := CANNON.instantiate() as Cannon
+	active_projectile = _launch_cannon_shot(
+		CANNON, active_goat.muzzle_tip_position(), active_goat.aim_direction(), active_goat.get_hurtbox()
+	)
+
+
+func _fire_turret_bullet(origin: Vector2, direction: Vector2, turret: Turret) -> void:
+	_launch_cannon_shot(TURRET_BULLET, origin, direction, turret.hurtbox)
+
+
+func _launch_cannon_shot(scene: PackedScene, origin: Vector2, direction: Vector2, source: Area2D) -> Cannon:
+	var shot := scene.instantiate() as Cannon
 	var spread := deg_to_rad(randf_range(-CANNON_SPREAD_DEGREES, CANNON_SPREAD_DEGREES))
-	shot.position = to_local(active_goat.muzzle_tip_position())
-	shot.velocity = active_goat.aim_direction().rotated(spread) * shot.speed
-	shot.shooter_hurtbox = active_goat.get_hurtbox()
+	shot.position = to_local(origin)
+	shot.velocity = direction.rotated(spread) * shot.speed
 	shot.terrain_view = terrain_view
 	shot.hit_target.connect(_apply_cannon_hit)
 	shot.carved_terrain.connect(_check_crow_perch)
-	active_projectile = shot
 	add_child(shot)
+	shot.impact_cast.add_exception(source)
 	_spawn_trail_smoke(shot.position, 1, 0.0)
+	return shot
 
 
 func _apply_cannon_hit(at: Vector2, target: Area2D, direction: Vector2) -> void:
@@ -2021,9 +2227,12 @@ func _check_crow_perch() -> void:
 func _shot_simulation_finished() -> bool:
 	return (
 		not is_instance_valid(active_projectile)
+		and (not is_instance_valid(launched_turret) or not launched_turret.is_flying)
 		and rocket_burst == null
+		and mine_burst == null
 		and not laser_line.visible
 		and outstanding_rockets == 0
+		and outstanding_airstrike_drops == 0
 		and active_dirt_drops == 0
 		and pending_item_blasts.is_empty()
 		and get_tree().get_node_count_in_group(LevelItem.DETONATING_GROUP) == 0
@@ -2037,6 +2246,13 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 	if projectile == null:
 		return null
 	active_projectile = projectile
+	if active_goat.mode == Goat.Mode.HOMING:
+		var homing := projectile as Homing
+		homing.target = target_marker.position
+		homing.bounds = arena_bounds
+		homing.guided_speed = homing.speed * fire_max_amount
+		homing.tree_exiting.connect(target_marker.queue_free)
+		target_marker = null
 	projectile.terrain = terrain
 	projectile.terrain_pixel_size = terrain_view.scale
 	projectile.exploded_at.connect(_apply_projectile_blast.bind(projectile.blast_damage))
@@ -2064,8 +2280,10 @@ func _apply_projectile_blast(
 	_apply_blast(at, damage_center, direct_hit, travel_direction, peak_damage, radius_override, visual_scale)
 
 
-func _queue_item_blast(center: Vector2, damage: int) -> void:
-	pending_item_blasts.append(_apply_blast.bind(center, center, null, Vector2.ZERO, damage))
+func _queue_item_blast(center: Vector2, damage: int, radius_override := -1, visual_scale := 1.0) -> void:
+	pending_item_blasts.append(_apply_blast.bind(
+		center, center, null, Vector2.ZERO, damage, radius_override, visual_scale
+	))
 
 
 func _blast_radius_pixels() -> int:
@@ -2093,9 +2311,11 @@ func _apply_blast(
 
 
 func _apply_area_damage(center: Vector2, radius: float, peak_damage: int, direct_hit: Area2D) -> void:
+	if radius <= 0.0 or peak_damage <= 0:
+		return
 	var hurtbox_count := get_tree().get_node_count_in_group(&"goat_hurtboxes")
 	hurtbox_count += get_tree().get_node_count_in_group(&"level_items")
-	if radius <= 0.0 or peak_damage <= 0 or hurtbox_count == 0:
+	if hurtbox_count == 0:
 		return
 	var circle := CircleShape2D.new()
 	circle.radius = radius
@@ -2111,12 +2331,14 @@ func _apply_area_damage(center: Vector2, radius: float, peak_damage: int, direct
 		if hurtbox == direct_hit or hurtbox.is_queued_for_deletion():
 			continue
 		var shape_node: CollisionShape2D = hurtbox.collider
-		# Measure to the nearest point of the hitbox so the entire item can receive damage.
+		# Measure to the nearest point so even a grazing blast can damage the hitbox.
 		var bounds := shape_node.shape.get_rect()
 		var nearest := shape_node.to_local(center).clamp(bounds.position, bounds.end)
 		var distance := center.distance_to(shape_node.to_global(nearest))
 		var falloff := clampf((1.0 - distance / radius) / 0.9, 0.0, 1.0)
 		var damage := roundi(peak_damage * falloff)
+		if hurtbox is TurretHurtbox and distance <= radius:
+			damage = maxi(1, damage)
 		if hurtbox is ProximityMine:
 			hurtbox.apply_damage(damage, hurtbox.global_position - center)
 		else:
