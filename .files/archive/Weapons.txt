@@ -35,6 +35,6 @@ Fire, Drop Turret, Facing Direction, Fires on Vision Cone, Limited Ammo, Low Hea
 9) Dirt
 Aim, Charge, Fire, Projectile, Wind, Deposit Dirt on Impact, Unlimited Use
 
-0) Prox mine
+0) Mines
 Aim, Fire, Multiple Projectiles, Spread, Mines land then Activate
 

@@ -1,9 +1,11 @@
 extends "res://goats/projectile.gd"
 
 signal hit_target(at: Vector2, target: Area2D, direction: Vector2)
+signal hit_terrain(at: Vector2)
 signal carved_terrain
 
 const PENETRATION_PIXELS := 35.0
+const SCORCH_WIDTH := 2
 const SWEEP_EPSILON := 0.00001
 
 @export var terrain_penetration_pixels := PENETRATION_PIXELS
@@ -12,6 +14,7 @@ const SWEEP_EPSILON := 0.00001
 @onready var penetration_left := terrain_penetration_pixels
 
 var terrain_view: TerrainView
+var scorch_color: Color
 # Keep charging distance through pixels erased by the previous tick until the front clears them.
 var cleared_at_front: Dictionary[Vector2i, bool] = {}
 
@@ -41,6 +44,8 @@ func _physics_process(delta: float) -> void:
 	var allowed := _carve_path(world_to_terrain * collider.global_transform, local_direction.normalized(), local_distance)
 	global_position += direction * (allowed / local_direction.length())
 	if allowed < local_distance:
+		var shape_rect := collider.shape.get_rect()
+		hit_terrain.emit(collider.to_global(Vector2(shape_rect.end.x, shape_rect.get_center().y)))
 		queue_free()
 	elif target:
 		hit_target.emit(impact_cast.get_collision_point(0), target, direction)
@@ -105,7 +110,7 @@ func _carve_path(to_terrain: Transform2D, direction: Vector2, distance: float) -
 			if hit.y > allowed:
 				cleared_at_front[pixel] = true
 	if terrain_penetration_pixels > 0.0 and not carved.is_empty():
-		terrain_view.erase_pixels(carved)
+		terrain_view.erase_pixels(carved, SCORCH_WIDTH, scorch_color)
 		carved_terrain.emit()
 	return allowed
 

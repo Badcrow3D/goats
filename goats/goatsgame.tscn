@@ -175,7 +175,7 @@ mouse_filter = 2
 [node name="Arrow" type="Sprite2D" parent="GoatIndicator" unique_id=61009221]
 visible = false
 texture_filter = 1
-scale = Vector2(3, 3)
+scale = Vector2(4, 4)
 texture = ExtResource("18_offscreen_arrow")
 
 [node name="WeaponLabel" type="Label" parent="GoatIndicator" unique_id=404333009]

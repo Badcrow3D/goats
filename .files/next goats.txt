@@ -2,30 +2,14 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 
 + Sound and music
 
-+ add terrain damage to turret bullets, little explosions
-+ add little explosion to end of cannon shot or direct hit
-+ scorch around cannon digging
-
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
-
-+ try grenade circle collision shape
-+ active goat arrow on ui layer, maybe larger and offscreen arrow too
-
+turret needs more animation, activation light and aiming, explosion frame
 army bunker things, buildings on level
 
-address goat out of arena, shots out of arena
-turn, team and goat announcement, countdown timer, turn ready countdown
-
-status numbers, -yellow damage, +green healing, -purple poison
-delay damage indicators until end of turn, focus one goat at a time and subtract health
-remove goat with 0 hp
-fly damage numbers up when taking damage
-knock health bar portions off when taking damage, flash it white
-
-+ buttons
 + health, +25 health not past maximum, can be destroyed
 + crate, hides random, for now health or mine, can break to reveal from weapon or walking, parachutes down later, could also provide weapon or ammo when limited in future
 + mushroom, health over time or poison over time, can be destroyed, grows from ground
++ buttons
 
 on activate new goat or begin match, swish active bottom goat name plate so that it starts a bit higher up and then goes down to its destination, hide old nameplate right away
 
@@ -33,10 +17,19 @@ on activate new goat or begin match, swish active bottom goat name plate so that
 + targets and goals objects
 + flag or wind speed meter, in addition to leaves
 
+address goat out of arena, shots out of arena
+turn, team and goat announcement, countdown timer, turn ready countdown
+
+status numbers, -yellow damage, +green healing, -purple poison
+delay damage indicators until end of turn, focus one goat at a time and subtract health
+fly damage numbers up when taking damage
+knock health bar portions off when taking damage, flash it white
+fly saddle team color square off with bounce on death, after settle raise team colored flag
+
 ambient butterflies, maybe other critters
 
 background parallax layers
-4k testing ideas and 1440p fullscreen 
+4k screen res should scale game 2x more to be 1920x1080 equivelent
 
 ------------------------------------
 
@@ -56,7 +49,7 @@ tall pixel towers of dirt should fall
 
 Walk Shift, Cycle Q, Grapple E, 
 1 Missile 2 Grenade 3 Rockets 4 Cannon 5 Laser 6 Homing 7 Airstrike
-8 Turret 9 Dirt 0 Prox mine
+8 Turret 9 Dirt 0 Mines
 QE ACDGHLMRTW
 -bfijknoqsuvxyz
 

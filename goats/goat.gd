@@ -451,17 +451,7 @@ func direction_to_target(target: Vector2) -> Vector2:
 
 
 func weapon_label_screen_position() -> Vector2:
-	var marker: Marker2D
-	match mode:
-		Mode.GRENADE:
-			marker = $Weapons/Grenade/Label
-		Mode.AIRSTRIKE:
-			marker = $Weapons/Airstrike/Label
-		Mode.TURRET:
-			marker = $Weapons/Turret/Label
-		Mode.MINES:
-			marker = $Weapons/Mines/Label
-	return marker.get_global_transform_with_canvas().origin
+	return $WeaponLabelAnchor.get_global_transform_with_canvas().origin
 
 
 func muzzle_origin() -> Vector2:
@@ -492,6 +482,33 @@ func mines_muzzle_tip_position() -> Vector2:
 
 func get_hurtbox() -> GoatHurtbox:
 	return _hurtbox
+
+
+func sprite_has_screen_point(point: Vector2) -> bool:
+	if not is_visible_in_tree():
+		return false
+	for pose in [_aim_pose, _bounce_pose]:
+		if pose.visible:
+			var pose_local_point: Vector2 = pose.get_global_transform_with_canvas().affine_inverse() * point
+			return pose.is_pixel_opaque(pose_local_point)
+
+	var texture := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	if texture == null:
+		return false
+	var origin := _sprite.offset
+	if _sprite.centered:
+		origin -= texture.get_size() * 0.5
+	var local_point := _sprite.get_global_transform_with_canvas().affine_inverse() * point
+	var bounds := Rect2(origin, texture.get_size())
+	if not bounds.has_point(local_point):
+		return false
+	var pixel := Vector2i((local_point - origin).floor())
+	if _sprite.flip_h:
+		pixel.x = texture.get_width() - 1 - pixel.x
+	if _sprite.flip_v:
+		pixel.y = texture.get_height() - 1 - pixel.y
+	var image := texture.get_image()
+	return image != null and image.get_pixelv(pixel).a > 0.0
 
 
 func bitmap_body_rect() -> Rect2i:

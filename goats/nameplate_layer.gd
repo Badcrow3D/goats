@@ -36,6 +36,20 @@ func cycle_size() -> void:
 			goat.nameplate.scale = Vector2.ONE * _plate_scale
 
 
+func goat_at_screen_point(point: Vector2) -> Goat:
+	if not visible:
+		return null
+	var hit: Goat
+	for goat in _anchors:
+		var plate := goat.nameplate
+		if not plate.is_visible_in_tree() or plate.modulate.a == 0.0:
+			continue
+		var local_point := plate.get_global_transform_with_canvas().affine_inverse() * point
+		if Rect2(Vector2.ZERO, plate.size).has_point(local_point):
+			hit = goat
+	return hit
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		_clear_elapsed.clear()

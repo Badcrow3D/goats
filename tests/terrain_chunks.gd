@@ -29,6 +29,13 @@ func _initialize() -> void:
 	check(edge.mask.size() == 3 * 56 and edge.revision == 1, "Scorch-only partial chunk")
 	check(edge.mask.count(1) == edge.mask.size(), "Scorch preserves solidity")
 	check(edge.rgba.count(0) > 0, "Scorch changes artwork")
+	var cut := make_view(art)
+	cut.erase_pixels([Vector2i(127, 0)], 2, Color.BLACK)
+	var cut_edge := cut.snapshot(Vector2i(1, 0))
+	check(not cut.terrain.is_solid(127, 0), "Scorched cut erases its center")
+	check(cut_edge.revision == 1 and cut_edge.mask[0] == 1 and cut_edge.mask[1] == 1, "Scorch across a chunk boundary stays solid")
+	check(cut_edge.rgba[0] == 0 and cut_edge.rgba[4] == 0 and cut_edge.rgba[8] == 255, "Scorch extends exactly two pixels")
+	cut.free()
 	var dirt: Dictionary[Vector2i, Color] = {corner: Color8(65, 95, 13, 17)}
 	source.deposit(dirt)
 	check(source.terrain.is_solid(128, 128), "Translucent dirt is immediately solid")

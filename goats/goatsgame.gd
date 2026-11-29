@@ -31,7 +31,9 @@ const DirtDrop := preload("res://goats/dirt_drop.gd")
 const DIRT_PROJECTILE := preload("res://goats/dirt_projectile.tscn")
 const TURRET := preload("res://goats/turret.tscn")
 const TURRET_BULLET := preload("res://goats/bullet.tscn")
-const TURRET_BULLET_GOAT_DAMAGE := 5
+const TURRET_BULLET_GOAT_DAMAGE := 3
+const MINI_BLAST_RADIUS := 2
+const MINI_BLAST_SCORCH_WIDTH := 2
 const Turret := preload("res://goats/turret.gd")
 const TurretHurtbox := preload("res://goats/turret_hurtbox.gd")
 const TURRET_BLAST_DAMAGE := 25
@@ -40,7 +42,6 @@ const TURRET_PLACEMENT_DISTANCE := 32.0
 const WindLeaves := preload("res://goats/wind_leaves.gd")
 const Crow := preload("res://goats/crow.gd")
 const CROW_SPAWN_INTERVAL := 10.0
-const DIRT_TEXTURE := preload("res://sprites/dirt.png")
 const BLAST_DIRT_TEXTURE := preload("res://sprites/dirt-16x16.png")
 const CONTACT_KNOCKBACK_SHARE := 0.65
 const BLAST_DIRT_FRAME_SIZE := 16
@@ -78,6 +79,7 @@ const LASER_MISS_SECONDS := 1.0
 const LASER_HIT_SECONDS := 2.0
 const ACTIVE_GOAT_ARROW_TEXTURE := preload("res://sprites/arrow-16x16.png")
 const ACTIVE_GOAT_ARROW_FRAME_SECONDS := 0.08
+const ACTIVE_GOAT_ARROW_OFFSET := Vector2(0, -44)
 const OFFSCREEN_ARROW_MARGIN := 40.0
 const CAMERA_DRAG_THRESHOLD := 4.0
 const CAPTURED_MOUSE_SENSITIVITY := 2.0
@@ -150,7 +152,7 @@ const LEVEL_SIZE := Vector2i(1920, 1080)
 const TEAM_COLORS_PATH := "res://colors.cfg"
 const TUNING_PATH := "user://goats_newtest_tuning.cfg"
 const TUNING_SECTION := "tuning"
-const TUNING_FLAGS := ["wind_random"]
+const TUNING_FLAGS := ["wind_random", "click_to_select_goat"]
 const TUNING_FLOORS := {
 	"jump_minimum_x": 1.0,
 	"jump_minimum": 1.0,
@@ -216,9 +218,13 @@ var launched_turret: Turret
 var active_dirt_drops := 0
 var blast_hit_goats: Array[Goat] = []
 var pending_item_blasts: Array[Callable] = []
+var pending_goat_respawns: Array[Goat] = []
+var active_goat_to_respawn: Goat
 var mouse_unlocked := true
 var pointer_press_position := Vector2.INF
 var camera_dragging := false
+var dragged_goat: Goat
+var goat_drag_offset := Vector2.ZERO
 var match_camera_intro := false
 var camera_shake: Tween
 var camera_zoom_transition: Tween
@@ -251,10 +257,10 @@ var laser_hit_terrain := false
 var laser_has_contact := false
 var laser_contact_time := 0.0
 var goat_body: Rect2i
-var player_spawn_x: int
 var wind_scale := 4.0
 var wind_speed := 0
 var wind_random := true
+var click_to_select_goat := true
 var cloud_count := 15
 var leaf_count := 30
 var teams: Dictionary[int, Team] = {}
@@ -282,7 +288,6 @@ func _ready() -> void:
 	if _match_setup != null:
 		active_goat.status = Goat.Status.ACTIVE
 	goat_body = active_goat.bitmap_body_rect()
-	player_spawn_x = roundi(arena_bounds.size.x * 0.5)
 	for target in goats:
 		_reset_fall_state(target)
 	grapple_line.draw.connect(_draw_grapple_line)
@@ -316,6 +321,7 @@ func _ready() -> void:
 	var camera_controls := CameraControls.new()
 	camera_controls.input_received.connect(_handle_camera_input)
 	arena_camera.add_child(camera_controls)
+	get_window().focus_exited.connect(_release_dragged_goat)
 	_update_mouse_mode()
 	get_viewport().size_changed.connect(func() -> void:
 		if arena_camera.limit_enabled:
@@ -505,7 +511,14 @@ func _read_level_image(filename: String) -> Image:
 	return null
 
 
-func _spawn_at(preferred_x: int, body: Goat) -> Vector2:
+func _respawn_goat(body: Goat) -> void:
+	body.position = _random_spawn_position(body)
+	body.velocity = Vector2.ZERO
+	_reset_fall_state(body)
+
+
+func _random_spawn_position(body: Goat) -> Vector2:
+	var preferred_x := randi_range(0, ceili(arena_bounds.size.x) - 1)
 	# Cast down through the mask across the goat's feet so slopes cannot bury its body.
 	for offset in ceili(arena_bounds.size.x):
 		for x in [preferred_x + offset, preferred_x - offset]:
@@ -640,7 +653,7 @@ func _goat_at(body: Goat, at: Vector2) -> Goat:
 	# All goat bodies share the same offset and size in arena coordinates.
 	var box := Rect2(at, Vector2(goat_body.size))
 	for other in goats:
-		if other != body and box.intersects(Rect2(other.position, box.size)):
+		if other != body and other.status != Goat.Status.DEAD and box.intersects(Rect2(other.position, box.size)):
 			return other
 	return null
 
@@ -663,6 +676,8 @@ func _limit_item_fall(bounds: Rect2, distance: float) -> float:
 
 
 func _is_grounded(body: Goat) -> bool:
+	if body == dragged_goat:
+		return false
 	if grapple_attached and body == active_goat:
 		return _grapple_contact(body.position + Vector2.DOWN * 0.25).y < -0.001
 	var below := body.position + Vector2.DOWN
@@ -699,9 +714,7 @@ func _move_goat(body: Goat, delta: float) -> float:
 
 	if body.position.y > arena_bounds.end.y or body.position.x < -goat_body.size.x \
 			or body.position.x > arena_bounds.end.x + goat_body.size.x:
-		body.position = _spawn_at(player_spawn_x, body)
-		body.velocity = Vector2.ZERO
-		_reset_fall_state(body)
+		_respawn_goat(body)
 	return body.position.x - start.x
 
 
@@ -1071,10 +1084,14 @@ func _walk_direction() -> float:
 func _process(_delta: float) -> void:
 	_update_weapon_label()
 	if active_goat == null:
+		if is_instance_valid(active_goat_arrow):
+			active_goat_arrow.queue_free()
 		offscreen_arrow.hide()
 		return
 	var screen := get_viewport_rect()
 	var goat_to_screen := active_goat.get_global_transform_with_canvas()
+	if is_instance_valid(active_goat_arrow):
+		active_goat_arrow.position = goat_to_screen * ACTIVE_GOAT_ARROW_OFFSET
 	var body_on_screen := goat_to_screen * Rect2(active_goat.bitmap_body_rect())
 	if screen.intersects(body_on_screen):
 		offscreen_arrow.hide()
@@ -1113,6 +1130,17 @@ func _physics_process(delta: float) -> void:
 	while not pending_item_blasts.is_empty():
 		var blast: Callable = pending_item_blasts.pop_front()
 		blast.call()
+	# Place goats on the changed terrain after all chained death blasts resolve.
+	for target in pending_goat_respawns:
+		_respawn_goat(target)
+		target.health = 100
+		target.status = Goat.Status.ALIVE
+		target.get_hurtbox().collision_layer = GoatHurtbox.COLLISION_MASK
+		target.show()
+		if target == active_goat_to_respawn and active_goat == null:
+			_switch_active_goat(target)
+	pending_goat_respawns.clear()
+	active_goat_to_respawn = null
 	var previous_goat_position := active_goat.global_position if active_goat != null else Vector2.ZERO
 	var direction := 0.0 if active_goat == null or selecting_target else _walk_direction()
 	if selecting_target and not console.visible:
@@ -1122,6 +1150,8 @@ func _physics_process(delta: float) -> void:
 		)
 	for target in goats:
 		target.grapple_bounce_cooldown = maxf(0.0, target.grapple_bounce_cooldown - delta)
+		if target == dragged_goat:
+			continue
 		if grapple_attached and target == active_goat:
 			_step_grapple(delta)
 		else:
@@ -1180,12 +1210,13 @@ func _clear_target() -> void:
 
 
 func _cycle_goat(step: int) -> void:
-	if goats.is_empty():
+	var living_goats := goats.filter(func(goat: Goat) -> bool: return goat.status != Goat.Status.DEAD)
+	if living_goats.is_empty():
 		return
-	var index := goats.find(active_goat)
+	var index := living_goats.find(active_goat)
 	if index < 0 and step < 0:
 		index = 0
-	var next_goat := goats[wrapi(index + step, 0, goats.size())]
+	var next_goat: Goat = living_goats[wrapi(index + step, 0, living_goats.size())]
 	if next_goat != active_goat:
 		_switch_active_goat(next_goat)
 
@@ -1216,24 +1247,24 @@ func _switch_active_goat(next_goat: Goat) -> void:
 
 
 func _on_goat_died(target: Goat) -> void:
+	if target == dragged_goat:
+		dragged_goat = null
 	var hurtbox := target.get_hurtbox()
 	_queue_item_blast(
 		hurtbox.collider.global_position, GOAT_DEATH_BLAST_DAMAGE, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE
 	)
-	goats.erase(target)
-	if teams.has(target.team_id):
-		teams[target.team_id].goats.erase(target)
 	_interrupt_rocket_burst(target)
 	if opening_nameplate_goat == target:
 		opening_nameplate_goat = null
 	if target == active_goat:
+		active_goat_to_respawn = target
 		_switch_active_goat(null)
 	elif grapple_target == hurtbox:
 		_disconnect_grapple()
 	hurtbox.collision_layer = 0
 	target.hide()
 	target.nameplate.hide()
-	target.queue_free()
+	pending_goat_respawns.append(target)
 
 
 func _show_active_goat_arrow() -> void:
@@ -1243,10 +1274,11 @@ func _show_active_goat_arrow() -> void:
 	var arrow := Sprite2D.new()
 	arrow.texture = ACTIVE_GOAT_ARROW_TEXTURE
 	arrow.hframes = roundi(arrow.texture.get_width() / float(arrow.texture.get_height()))
-	arrow.position = Vector2(0, -44)
-	arrow.scale = Vector2(2, 2)
+	arrow.position = active_goat.get_global_transform_with_canvas() * ACTIVE_GOAT_ARROW_OFFSET
+	arrow.scale = Vector2(4, 4)
 	arrow.z_index = 1
-	active_goat.add_child(arrow)
+	arrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	$GoatIndicator.add_child(arrow)
 	active_goat_arrow = arrow
 
 	var animation := arrow.create_tween()
@@ -1306,7 +1338,7 @@ func _input(event: InputEvent) -> void:
 	for action: StringName in MODE_SELECTION_ACTIONS:
 		if event.is_action_pressed(action):
 			if not grapple_attached:
-				if action == &"select_grenade":
+				if action == &"select_grenade" and active_goat.mode == Goat.Mode.GRENADE:
 					grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
 							Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
 				if active_goat.mode == MODE_SELECTION_ACTIONS[action] and action in [&"select_homing", &"select_airstrike"]:
@@ -1413,19 +1445,32 @@ func _pointer_position(event: InputEvent) -> Vector2:
 
 func _handle_unlocked_pointer(event: InputEvent) -> void:
 	if event.is_action_pressed(&"arena_pointer"):
-		if not pointer_press_position.is_finite():
-			pointer_press_position = _pointer_position(event)
-			camera_dragging = false
+		if dragged_goat == null and not pointer_press_position.is_finite():
+			var pointer := _pointer_position(event)
+			if not get_tree().paused and $Nameplates.goat_at_screen_point(pointer) == null:
+				var target := _goat_sprite_at_pointer(pointer)
+				if target != null:
+					_grab_goat(target, pointer)
+			if dragged_goat == null:
+				pointer_press_position = pointer
+				camera_dragging = false
 		get_viewport().set_input_as_handled()
 	elif event.is_action_released(&"arena_pointer"):
 		if not Input.is_action_pressed(&"arena_pointer"):
 			var pointer := _pointer_position(event)
-			if pointer_press_position.is_finite() and not camera_dragging \
+			if dragged_goat != null:
+				_move_dragged_goat(pointer)
+				_release_dragged_goat()
+			elif click_to_select_goat and pointer_press_position.is_finite() and not camera_dragging \
 					and pointer.distance_to(pointer_press_position) < CAMERA_DRAG_THRESHOLD and not get_tree().paused:
-				var at: Vector2 = terrain_view.get_global_transform_with_canvas().affine_inverse() * pointer
-				_drop_dirt(at)
+				var target: Goat = $Nameplates.goat_at_screen_point(pointer)
+				if target != null and target != active_goat:
+					_switch_active_goat(target)
 			pointer_press_position = Vector2.INF
 			camera_dragging = false
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and dragged_goat != null:
+		_move_dragged_goat(event.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and pointer_press_position.is_finite() \
 			and Input.is_action_pressed(&"arena_pointer"):
@@ -1439,11 +1484,43 @@ func _handle_unlocked_pointer(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _drop_dirt(at: Vector2) -> void:
-	var pixel := Vector2i(at.floor())
-	if terrain.is_solid(pixel.x, pixel.y):
-		return
-	_spawn_dirt(at, DIRT_TEXTURE)
+func _goat_sprite_at_pointer(point: Vector2) -> Goat:
+	if active_goat != null and active_goat.sprite_has_screen_point(point):
+		return active_goat
+	for index in range(goats.size() - 1, -1, -1):
+		var target := goats[index]
+		if target.sprite_has_screen_point(point):
+			return target
+	return null
+
+
+func _grab_goat(target: Goat, point: Vector2) -> void:
+	if target == active_goat:
+		_disconnect_grapple()
+		_cancel_jump()
+		is_charging_shot = false
+		shot_released = false
+	dragged_goat = target
+	target.velocity = Vector2.ZERO
+	goat_drag_offset = target.position - _pointer_in_goat_container(point)
+	_note_manual_camera_control()
+
+
+func _pointer_in_goat_container(point: Vector2) -> Vector2:
+	return goat_container.get_global_transform_with_canvas().affine_inverse() * point
+
+
+func _move_dragged_goat(point: Vector2) -> void:
+	var at := _pointer_in_goat_container(point) + goat_drag_offset
+	if _body_is_free(at) and not _item_blocks_goat(at) and not _goat_at(dragged_goat, at):
+		dragged_goat.position = at
+
+
+func _release_dragged_goat() -> void:
+	if dragged_goat != null:
+		dragged_goat.velocity = Vector2.ZERO
+		_reset_fall_state(dragged_goat)
+		dragged_goat = null
 
 
 func _spawn_dirt(at: Vector2, stamp: Texture2D, launch_velocity := Vector2.ZERO) -> void:
@@ -1939,6 +2016,7 @@ func _set_zoom_block_size(block_size: float) -> void:
 
 
 func _update_mouse_mode(show_console_cursor: bool = true) -> void:
+	_release_dragged_goat()
 	pointer_press_position = Vector2.INF
 	camera_dragging = false
 	var cursor_visible := mouse_unlocked or (show_console_cursor and console.visible)
@@ -2224,7 +2302,9 @@ func _launch_cannon_shot(
 	shot.position = to_local(origin)
 	shot.velocity = direction.rotated(spread) * shot.speed
 	shot.terrain_view = terrain_view
+	shot.scorch_color = TERRAIN_BURN_COLOR
 	shot.hit_target.connect(_apply_cannon_hit.bind(goat_damage))
+	shot.hit_terrain.connect(_apply_cannon_terrain_hit)
 	shot.carved_terrain.connect(_check_crow_perch)
 	add_child(shot)
 	shot.impact_cast.add_exception(source)
@@ -2235,8 +2315,28 @@ func _launch_cannon_shot(
 func _apply_cannon_hit(at: Vector2, target: Area2D, direction: Vector2, goat_damage: int) -> void:
 	var damage := goat_damage if target is GoatHurtbox else CANNON_DAMAGE
 	target.apply_damage(damage, direction)
+	_apply_mini_blast(at, target)
+	_spawn_mini_blast_smoke(at)
+
+
+func _apply_cannon_terrain_hit(at: Vector2) -> void:
+	var center := Vector2i(terrain_view.to_local(at).round())
+	_apply_mini_blast(terrain_view.to_global(Vector2(center)), null)
+	terrain_view.blast(center, MINI_BLAST_RADIUS, MINI_BLAST_SCORCH_WIDTH, TERRAIN_BURN_COLOR)
+	_check_crow_perch()
+	_spawn_mini_blast_smoke(at)
+
+
+func _apply_mini_blast(at: Vector2, direct_hit: Area2D) -> void:
 	blast_hit_goats.clear()
-	_spawn_trail_smoke(to_local(at), 1, 0.0)
+	var radius := MINI_BLAST_RADIUS * terrain_view.scale.x
+	_apply_area_damage(at, radius, TURRET_BULLET_GOAT_DAMAGE, direct_hit, false)
+
+
+func _spawn_mini_blast_smoke(at: Vector2) -> void:
+	var wind_drift := (float(wind_speed) / wind_max) * TRAIL_SMOKE_WIND_SPEED
+	var velocity := Vector2(wind_drift, -TRAIL_SMOKE_RISE_SPEED)
+	_spawn_smoke(to_local(at), SMOKE_FRAME_COUNT - 2, TRAIL_SMOKE_FRAME_SECONDS, velocity)
 
 
 func _fire_laser() -> void:
@@ -2306,7 +2406,8 @@ func _update_weapon_label() -> void:
 			weapon_label.text = label_text
 			weapon_label.reset_size()
 		weapon_label.position = (active_goat.weapon_label_screen_position()
-				- weapon_label.size * 0.5).round()
+				- weapon_label.size * 0.5
+				- Vector2(0, weapon_label.get_line_height())).round()
 
 
 func _shot_simulation_finished() -> bool:
@@ -2395,7 +2496,9 @@ func _apply_blast(
 	_throw_blast_dirt(pixel, crater.erased_pixels, surface_normal)
 
 
-func _apply_area_damage(center: Vector2, radius: float, peak_damage: int, direct_hit: Area2D) -> void:
+func _apply_area_damage(
+	center: Vector2, radius: float, peak_damage: int, direct_hit: Area2D, use_falloff := true
+) -> void:
 	if radius <= 0.0 or peak_damage <= 0:
 		return
 	var hurtbox_count := get_tree().get_node_count_in_group(&"goat_hurtboxes")
@@ -2415,15 +2518,17 @@ func _apply_area_damage(center: Vector2, radius: float, peak_damage: int, direct
 		var hurtbox: Area2D = hit.collider
 		if hurtbox == direct_hit or hurtbox.is_queued_for_deletion():
 			continue
-		var shape_node: CollisionShape2D = hurtbox.collider
-		# Measure to the nearest point so even a grazing blast can damage the hitbox.
-		var bounds := shape_node.shape.get_rect()
-		var nearest := shape_node.to_local(center).clamp(bounds.position, bounds.end)
-		var distance := center.distance_to(shape_node.to_global(nearest))
-		var falloff := clampf((1.0 - distance / radius) / 0.9, 0.0, 1.0)
-		var damage := roundi(peak_damage * falloff)
-		if hurtbox is TurretHurtbox and distance <= radius:
-			damage = maxi(1, damage)
+		var damage := peak_damage
+		if use_falloff:
+			var shape_node: CollisionShape2D = hurtbox.collider
+			# Measure to the nearest point so even a grazing blast can damage the hitbox.
+			var bounds := shape_node.shape.get_rect()
+			var nearest := shape_node.to_local(center).clamp(bounds.position, bounds.end)
+			var distance := center.distance_to(shape_node.to_global(nearest))
+			var falloff := clampf((1.0 - distance / radius) / 0.9, 0.0, 1.0)
+			damage = roundi(peak_damage * falloff)
+			if hurtbox is TurretHurtbox and distance <= radius:
+				damage = maxi(1, damage)
 		if hurtbox is ProximityMine:
 			hurtbox.apply_damage(damage, hurtbox.global_position - center)
 		else:

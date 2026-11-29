@@ -98,15 +98,34 @@ func blast(center: Vector2i, radius: int, scorch_width: int, color: Color) -> Te
 				_commit(id)
 	return crater
 
-func erase_pixels(pixels: Array[Vector2i]) -> void:
+func erase_pixels(pixels: Array[Vector2i], scorch_width: int, scorch_color: Color) -> void:
 	var changed: Dictionary[Vector2i, bool] = {}
+	var erased: Array[Vector2i] = []
 	for pixel in pixels:
 		if not terrain.remove_solid(pixel):
 			continue
+		erased.append(pixel)
 		@warning_ignore("integer_division")
 		var id := pixel / Terrain.CHUNK_SIZE
 		_tiles[id].image.set_pixelv(pixel - id * Terrain.CHUNK_SIZE, Color(0, 0, 0, 0))
 		changed[id] = true
+	for pixel in erased:
+		for y in range(-scorch_width, scorch_width + 1):
+			for x in range(-scorch_width, scorch_width + 1):
+				if x * x + y * y > scorch_width * scorch_width:
+					continue
+				var neighbor := pixel + Vector2i(x, y)
+				if not terrain.is_solid(neighbor.x, neighbor.y):
+					continue
+				@warning_ignore("integer_division")
+				var id := neighbor / Terrain.CHUNK_SIZE
+				var local := neighbor - id * Terrain.CHUNK_SIZE
+				var image := _tiles[id].image
+				var existing := image.get_pixelv(local)
+				var scorched := Color(scorch_color, existing.a)
+				if scorched.to_rgba32() != existing.to_rgba32():
+					image.set_pixelv(local, scorched)
+					changed[id] = true
 	for id in changed:
 		_commit(id)
 

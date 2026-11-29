@@ -10,6 +10,7 @@ const LAUNCH_ANGLE := deg_to_rad(55.0)
 const GRAVITY := 400.0
 const FRAME_SECONDS := 0.08
 const BURST_SIZE := 8
+const MAX_AMMO := 32
 const SHOT_INTERVAL := 0.1
 const COOLDOWN_SECONDS := 5.0
 
@@ -27,6 +28,7 @@ var _vision_shapes: Array[ConvexPolygonShape2D] = []
 var _previous_goat_positions: Dictionary[GoatHurtbox, Vector2] = {}
 var _target: GoatHurtbox
 var _last_aim_direction := Vector2.ZERO
+var _ammo := MAX_AMMO
 var _shots_left := 0
 var _shot_delay := 0.0
 var _cooldown := 0.0
@@ -113,13 +115,15 @@ func _deploy() -> void:
 
 
 func _step_vision(delta: float) -> void:
+	if _ammo == 0:
+		return
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var candidate := _sample_movement(_shots_left == 0 and is_zero_approx(_cooldown))
 	if _shots_left == 0:
 		if candidate == null:
 			return
 		_target = candidate
-		_shots_left = BURST_SIZE
+		_shots_left = mini(BURST_SIZE, _ammo)
 		_shot_delay = 0.0
 	else:
 		_shot_delay -= delta
@@ -156,6 +160,7 @@ func _sees(goat: GoatHurtbox) -> bool:
 
 
 func _fire_round() -> void:
+	_ammo -= 1
 	shot_requested.emit(_muzzle.global_position, _last_aim_direction)
 	_shots_left -= 1
 	if _shots_left == 0:

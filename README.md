@@ -19,7 +19,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 - **E** selects Grapple mode. Aim with **W / S** and press **Space** to fire the grapple. Hold **W** to reel in and pull the goat toward the anchor. While airborne, hold **S** to lengthen the rope and use **A / D** to build swing momentum. Press **Space** again to release.
 - Tap **Enter** while grounded with the grapple connected to bounce into a swing. Each goat can bounce once every two seconds.
 - Hold **Enter** to charge a jump in Goat Only mode. Release to jump.
-- Hold **Space** to charge a shot in Missile or Grenade mode. Release to fire. The grenade fuse starts at three seconds and is shown above the active goat in Grenade mode. Each press of **2** selects Grenade and advances the fuse by one second, wrapping from five to one. Grenades count down from launch.
+- Hold **Space** to charge a shot in Missile or Grenade mode. Release to fire. The grenade fuse starts at three seconds and is shown above the active goat in Grenade mode. Press **2** to select Grenade, then press **2** again while it is equipped to advance the fuse by one second, wrapping from five to one. Grenades count down from launch.
 - In Dirt mode, aim with **W / S** and hold **Space** to charge one shot. It reaches the same top launch speed as a Missile, bounces off walls, ceilings, and barrels, and settles when it lands on terrain.
 - In Rockets mode, aim with **W / S** and press **Space** to immediately fire three rockets, 250 ms apart. Each rocket flies straight at half the speed of a fully charged missile, at a random angle 3° to 6° to either side of your aim, and explodes on impact or after one second. Walking and aiming resume after the third launch.
 - In Cannon mode, aim with **W / S** and press **Space** to immediately fire one shot within 3° of your aim. It cuts through up to 35 pixels of solid terrain and deals 25 damage to the first goat or item it hits.
@@ -32,7 +32,8 @@ To rebind a control or add another key, mouse button, or controller input for th
 - When a goat walks off an edge, it holds its current frame for the first 24 world pixels of the drop. Adjust the threshold in the console with `set fall_animation_distance 24`.
 - In Missile or Grenade mode, use **W / S** to aim while idle.
 - The cursor starts visible. **Right-click** to capture the mouse so it pans the camera, and **right-click again** to release it. **Scroll** through 0.5×, 1×, 2×, and 3× zoom around the visible cursor. With the mouse captured, zooming uses the center of the view.
-- With the cursor visible, **left-click** in open air to drop dirt or **left-drag** to pan. Dirt drops are disabled while paused.
+- With the cursor visible, **left-click** a nameplate to select its goat, or **left-drag** empty space to pan.
+- **Left-drag** a goat sprite to move it for testing. Release the button to let it fall. The goat stays at its last clear position if the cursor moves it over solid ground or another goat.
 - **F1** to pause or resume at any time, including while a goat is airborne or the console is open. Camera controls and mouse capture still work while paused.
 - **F2** to reset the level, just like the console's `reset` command.
 - **Backtick** to open the tuning console.
@@ -41,6 +42,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 
 - `vars` lists the current tuning values and level filename.
 - `set <name> <value>` changes a tuning value.
+- `set click_to_select_goat false` disables selection by clicking nameplates. Use `true` to enable it again. It starts enabled.
 - `set leaf_count <count>` sets the total number of leaves across all three layers. Use a whole number from 0 to 300. The default is 30.
 - `load <filename>.png` loads a 1920×1080 level PNG from `levels/` and restarts the arena.
 - `reset` reloads the current level.
