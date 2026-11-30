@@ -199,7 +199,7 @@ func _cancel_jump() -> void:
 
 
 func _mode_allows_jump() -> bool:
-	return active_goat.mode == GoatState.Mode.GOAT_ONLY or active_goat.mode == GoatState.Mode.GRAPPLE
+	return active_goat.mode == GoatState.Mode.GOAT_ONLY
 
 
 func _unhandled_input(event: InputEvent) -> void:

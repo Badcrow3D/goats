@@ -50,7 +50,7 @@ landing_pause_duration = 0.32
 z_index = 3
 
 [node name="Goat" parent="Goats" unique_id=163038628 instance=ExtResource("16_goat")]
-position = Vector2(1628, 1194)
+position = Vector2(1801, 1141)
 team_id = 1
 goat_name = "Player1"
 facing_direction = -1

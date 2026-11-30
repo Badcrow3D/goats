@@ -36,6 +36,7 @@ const AIM_CURSOR_STEP := AIM_POSE_STEP / 8.0
 @onready var _grenade: Node2D = $Weapons/Grenade
 @onready var _grapple: Node2D = $Weapons/Grapple
 @onready var _grapple_pivot: Node2D = $Weapons/Grapple/Pivot
+@onready var _grapple_smoke: Marker2D = $Weapons/Grapple/MuzzleRight/MuzzleSmoke
 @onready var _weapons: Node2D = $Weapons
 @onready var _airstrike: Node2D = $Weapons/Airstrike
 @onready var _homing: Node2D = $Weapons/Homing
@@ -105,6 +106,8 @@ var _idle_rows_remaining := 0
 			_apply_idle_facing()
 			_apply_mode_layers()
 @export var status := Status.ALIVE
+var _last_weapon_mode := Mode.LAUNCHER
+
 @export var mode := Mode.LAUNCHER:
 	set(value):
 		if value == Mode.TURRET and is_node_ready():
@@ -112,6 +115,8 @@ var _idle_rows_remaining := 0
 		if mode == value:
 			return
 		mode = value
+		if mode != Mode.GOAT_ONLY:
+			_last_weapon_mode = mode
 		_show_aim_cursor = false
 		if is_node_ready():
 			_select_weapon()
@@ -359,6 +364,10 @@ func _on_walk_cycle_finished() -> void:
 		show_standing_pose()
 
 
+func toggle_goat_mode() -> void:
+	mode = _last_weapon_mode if mode == Mode.GOAT_ONLY else Mode.GOAT_ONLY
+
+
 func _sync_equipment_pose() -> void:
 	var offset := Vector2.ZERO
 	if _sprite.animation == &"walk_right":
@@ -476,6 +485,10 @@ func muzzle_tip_position() -> Vector2:
 
 func dirt_smoke_position() -> Vector2:
 	return _dirt_smoke.global_position
+
+
+func grapple_smoke_position() -> Vector2:
+	return _grapple_smoke.global_position
 
 
 func mines_muzzle_tip_position() -> Vector2:

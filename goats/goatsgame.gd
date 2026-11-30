@@ -6,7 +6,6 @@ const AIRSTRIKE_OFFSETS := [-30.0, -10.0, 10.0, 30.0]
 const AIRSTRIKE_DURATION := 0.5
 const Goat := preload("res://goats/goat.gd")
 const MODE_SELECTION_ACTIONS := {
-	&"select_goat_mode": Goat.Mode.GOAT_ONLY,
 	&"select_grapple": Goat.Mode.GRAPPLE,
 	&"select_missile": Goat.Mode.LAUNCHER,
 	&"select_grenade": Goat.Mode.GRENADE,
@@ -65,6 +64,7 @@ const GRAPPLE_CHUNK_PIXELS := 2.0
 const HOOK_CATCH_RADIUS := 2 # Terrain pixels from the center to the outer prongs.
 const ROPE_COLOR := Color("#fadba3")
 const HOOK_TEXTURE := preload("res://sprites/hook-7x7.png")
+const HOOK_FRAME_DURATION := 0.08
 const GRAPPLE_REEL_SPEED := 80.0
 const GRAPPLE_REEL_MOMENTUM_EXPONENT := 1.5
 const GRAPPLE_SWING_ACCELERATION := 300.0
@@ -245,6 +245,7 @@ var grapple_line := Node2D.new()
 var grapple_start_pixel := Vector2i.ZERO
 var grapple_end_pixel := Vector2i.ZERO
 var hook := Sprite2D.new()
+var hook_animation_elapsed := 0.0
 var hook_flying := false
 var hook_velocity := Vector2.ZERO
 var grapple_attached := false
@@ -1098,7 +1099,15 @@ func _walk_direction() -> float:
 	return Input.get_axis(&"walk_left", &"walk_right")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if grapple_line.visible:
+		var row := hook.frame_coords.y
+		if row > 0:
+			hook_animation_elapsed += delta
+			row = maxi(0, hook.vframes - 1 - floori(hook_animation_elapsed / HOOK_FRAME_DURATION))
+		var outward := _hook_rope_direction()
+		var column := hook.frame_coords.x if outward.is_zero_approx() else _hook_angle_column(outward)
+		hook.frame_coords = Vector2i(column, row)
 	_update_weapon_label()
 	if active_goat == null:
 		if is_instance_valid(active_goat_arrow):
@@ -1325,6 +1334,11 @@ func _on_goat_mode_changed(target: Goat) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if (grapple_attached or hook_flying) and not console.visible and not match_camera_intro \
+			and event.is_action_pressed(&"select_grapple"):
+		_disconnect_grapple()
+		get_viewport().set_input_as_handled()
+		return
 	if active_goat != null and not _can_use_ground_controls():
 		return
 	if event.is_action(&"reload_level"):
@@ -1349,14 +1363,19 @@ func _input(event: InputEvent) -> void:
 		return
 	if active_goat == null:
 		return
+	if event.is_action_pressed(&"select_goat_mode"):
+		if not grapple_attached and not hook_flying:
+			active_goat.toggle_goat_mode()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"cycle_mode"):
-		if not grapple_attached:
+		if not grapple_attached and not hook_flying:
 			active_goat.mode = ((active_goat.mode + 1) % Goat.Mode.size()) as Goat.Mode
 		get_viewport().set_input_as_handled()
 		return
 	for action: StringName in MODE_SELECTION_ACTIONS:
 		if event.is_action_pressed(action):
-			if not grapple_attached:
+			if not grapple_attached and not hook_flying:
 				if action == &"select_grenade" and active_goat.mode == Goat.Mode.GRENADE:
 					grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
 							Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
@@ -1371,7 +1390,7 @@ func _input(event: InputEvent) -> void:
 	if not selecting_target and (walk_left or event.is_action_pressed(&"walk_right")) \
 			and rocket_burst == null and not grapple_attached and _can_control_movement() and not is_charging_jump:
 		var direction := -1.0 if walk_left else 1.0
-		if not _mode_allows_jump() and direction != facing:
+		if active_goat.mode not in [Goat.Mode.GOAT_ONLY, Goat.Mode.GRAPPLE] and direction != facing:
 			walk_start_msec = Time.get_ticks_msec() + WALK_HOLD_MSEC
 		else:
 			walk_start_msec = 0
@@ -1418,8 +1437,9 @@ func _handle_camera_input(event: InputEvent) -> void:
 	if active_goat != null and not _can_use_ground_controls() and not (
 			event is InputEventMouseMotion
 			or event.is_action(&"arena_pointer")
+			or (grapple_attached and event.is_action(&"charge_jump"))
 			or ((grapple_attached or hook_flying) and (
-				event.is_action(&"fire_grapple")
+				event.is_action(&"select_grapple")
 				or event.is_action(&"camera_zoom_in")
 				or event.is_action(&"camera_zoom_out")
 			))
@@ -1660,14 +1680,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if active_goat != null and event.is_action(&"charge_jump"):
 		if event.is_action_pressed(&"charge_jump"):
-			jump_unavailable = rocket_burst != null or not _mode_allows_jump() or not _can_use_ground_controls()
-			if not jump_unavailable:
-				if grapple_attached:
-					jump_unavailable = not _bounce_on_grapple()
-				elif _can_control_movement():
+			jump_unavailable = rocket_burst != null
+			if not jump_unavailable and grapple_attached:
+				jump_unavailable = not _bounce_on_grapple()
+			elif not jump_unavailable:
+				jump_unavailable = not _mode_allows_jump() or not _can_control_movement()
+				if not jump_unavailable:
 					_handle_jump_input(event)
-				else:
-					jump_unavailable = true
 		elif event.is_action_released(&"charge_jump") and not Input.is_action_pressed(&"charge_jump"):
 			jump_unavailable = false
 			if rocket_burst == null and _mode_allows_jump() and _can_use_ground_controls() and not grapple_attached:
@@ -1677,9 +1696,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rocket_burst != null:
 		return
-	if (grapple_attached or hook_flying) and event.is_action(&"fire_grapple"):
-		if event.is_action_pressed(&"fire_grapple"):
-			_disconnect_grapple()
+	if (grapple_attached or hook_flying) and event.is_action(&"charge_weapon"):
 		get_viewport().set_input_as_handled()
 		return
 	if not _can_use_ground_controls():
@@ -1730,12 +1747,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _bounce_on_grapple() -> bool:
-	if not is_zero_approx(active_goat.grapple_bounce_cooldown):
+	if active_goat.is_bouncing or active_goat == dragged_goat \
+			or not is_zero_approx(active_goat.grapple_bounce_cooldown):
 		return false
+	# Swing collisions stop at the last clear substep, up to half a terrain cell away.
+	var probe := maxf(0.25, terrain_view.scale.x * 0.5)
+	var left_contact := _grapple_contact(active_goat.position + Vector2.LEFT * probe).x
+	var right_contact := _grapple_contact(active_goat.position + Vector2.RIGHT * probe).x
+	var wall_push := left_contact if left_contact > -right_contact else right_contact
+	if absf(wall_push) <= 0.001:
+		if not _is_grounded(active_goat):
+			return false
+		wall_push = 0.0
 	var tangent := _rope_pivot().direction_to(active_goat.muzzle_tip_position()).orthogonal()
 	if tangent == Vector2.ZERO:
 		return false
-	if is_zero_approx(tangent.y):
+	if wall_push != 0.0 and not is_zero_approx(tangent.x):
+		if tangent.x * wall_push < 0.0:
+			tangent = -tangent
+	elif is_zero_approx(tangent.y):
 		# Directly below the pivot, either side of the arc rises.
 		var direction := Input.get_axis(&"walk_left", &"walk_right")
 		if is_zero_approx(direction):
@@ -1952,12 +1982,29 @@ func _fire_grapple(direction: Vector2, power: float) -> void:
 	hook_flying = true
 	grapple_length = GRAPPLE_RANGE
 	grapple_anchor = active_goat.muzzle_tip_position()
+	_spawn_trail_smoke(to_local(active_goat.grapple_smoke_position()), 1, 0.0)
 	hook.global_position = grapple_anchor
 	hook_velocity = direction * Projectile.DEFAULT_SPEED * power
+	hook_animation_elapsed = 0.0
+	hook.frame_coords = Vector2i(_hook_angle_column(hook.to_local(grapple_anchor + direction)), hook.vframes - 1)
 	grapple_start_pixel = Vector2i(hook.position.floor())
 	grapple_end_pixel = grapple_start_pixel
 	grapple_line.show()
 	grapple_line.queue_redraw()
+
+
+func _hook_angle_column(direction: Vector2) -> int:
+	return posmod(roundi(Vector2.UP.angle_to(direction) * hook.hframes / TAU), hook.hframes)
+
+
+func _hook_rope_direction() -> Vector2:
+	# The rope is stored from the muzzle in flight and from the hook once attached.
+	for index in grapple_bends.size():
+		var bend := grapple_bends[-1 - index if hook_flying else index]
+		var outward := -hook.to_local(bend.joint)
+		if not outward.is_zero_approx():
+			return outward
+	return -hook.to_local(active_goat.muzzle_tip_position())
 
 
 # Reverse the stored path when changing which end of the rope is moving.
@@ -2025,7 +2072,6 @@ func _step_hook(delta: float) -> void:
 			grapple_bends.pop_back()
 	grapple_start_pixel = Vector2i(terrain_view.to_local(muzzle).floor())
 	grapple_end_pixel = Vector2i(hook.position.floor())
-	hook.frame = posmod(roundi((hook_velocity.angle() + PI / 2.0) * hook.hframes / TAU), hook.hframes)
 	grapple_line.queue_redraw()
 
 
