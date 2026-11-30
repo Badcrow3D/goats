@@ -35,6 +35,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 - With the cursor visible, **left-click** a nameplate to select its goat, or **left-drag** empty space to pan.
 - **Left-drag** a goat sprite to move it for testing. Release the button to let it fall. The goat stays at its last clear position if the cursor moves it over solid ground or another goat.
 - **F1** to pause or resume at any time, including while a goat is airborne or the console is open. Camera controls and mouse capture still work while paused.
+- Tap **Right Arrow** while paused to advance one frame. Hold it for a quarter second to play at normal speed until you release it.
 - **F2** to reset the level, just like the console's `reset` command.
 - **Backtick** to open the tuning console.
 

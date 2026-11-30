@@ -1,0 +1,40 @@
+next:
+
+-------------------------
+
+music
+
+walk fall bounce
+charge jump
+jump
+charge shot
+missile shoot travel explode
+activate weapon
+
+-------------------------
+
+select goat or weapon mode
+hover button click button
+dirt hit ground dirt settling
+rocket shoot travel explosion
+cannon shoot explode
+shoot laser
+homing guidance
+airstrike target and fire
+dirt launched dirt ball bounced
+mine launched activated triggered
+barrel explode health pickup
+crate broken
+goat hit defeated out of arena
+goat bounced
+menu open close
+pause unpause
+background music menu music
+start match end match
+goat idle sounds
+bouncing mine grenade
+
+
+
+
+

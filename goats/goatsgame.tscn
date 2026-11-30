@@ -30,18 +30,11 @@ VBoxContainer/constants/separation = 4
 [sub_resource type="StyleBoxFlat" id="StyleBox_console"]
 bg_color = Color(0.10588235, 0.10588235, 0.10588235, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_console_input"]
+[sub_resource type="StyleBoxEmpty" id="StyleBox_console_input"]
 content_margin_left = 0.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-bg_color = Color(0.1, 0.1, 0.1, 0.6)
-border_width_bottom = 2
-border_color = Color(0, 0, 0, 0.6)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxEmpty" id="StyleBox_console_input_focus"]
 
@@ -222,6 +215,8 @@ shortcut_keys_enabled = false
 
 [node name="Input" type="LineEdit" parent="Console/Panel/Margin/Rows" unique_id=523749669]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_selected_color = Color(1, 1, 1, 1)
 theme_override_styles/normal = SubResource("StyleBox_console_input")
 theme_override_styles/focus = SubResource("StyleBox_console_input_focus")
 keep_editing_on_text_submit = true

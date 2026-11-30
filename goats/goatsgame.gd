@@ -90,6 +90,7 @@ const GOAT_SWITCH_CAMERA_SECONDS := 0.3
 const CAMERA_FOLLOW_IDLE_MSEC := 500
 const CAMERA_FOLLOW_MOVE_PIXELS := 50.0
 const ZOOM_PEAK_BLOCK_SIZE := 10.0
+const FRAME_ADVANCE_HOLD_MSEC := 250
 
 class CameraControls extends Node:
 	signal input_received(event: InputEvent)
@@ -268,6 +269,10 @@ var goats: Array[Goat] = []
 var solid_items: Array[LevelItem] = []
 static var _next_match: MatchSetup
 var _match_setup: MatchSetup
+var pending_frame_steps := 0
+var frame_step_started := false
+var frame_advance_hold_deadline_msec := 0
+var frame_advance_playing := false
 
 
 func _ready() -> void:
@@ -321,7 +326,10 @@ func _ready() -> void:
 	var camera_controls := CameraControls.new()
 	camera_controls.input_received.connect(_handle_camera_input)
 	arena_camera.add_child(camera_controls)
+	get_tree().physics_frame.connect(_advance_paused_simulation)
+	get_tree().process_frame.connect(_process_frame_step)
 	get_window().focus_exited.connect(_release_dragged_goat)
+	get_window().focus_exited.connect(_release_frame_advance)
 	_update_mouse_mode()
 	get_viewport().size_changed.connect(func() -> void:
 		if arena_camera.limit_enabled:
@@ -1365,6 +1373,14 @@ func _handle_camera_input(event: InputEvent) -> void:
 			_toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
+	if (get_tree().paused or frame_step_started or frame_advance_playing) and event.is_action(&"advance_frame"):
+		if event.is_action_released(&"advance_frame"):
+			_release_frame_advance()
+		elif event.is_action_pressed(&"advance_frame") and frame_advance_hold_deadline_msec == 0 and not frame_advance_playing:
+			pending_frame_steps += 1
+			frame_advance_hold_deadline_msec = Time.get_ticks_msec() + FRAME_ADVANCE_HOLD_MSEC
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action(&"toggle_console"):
 		if event.is_action_pressed(&"toggle_console"):
 			_toggle_console()
@@ -1427,14 +1443,61 @@ func _handle_camera_input(event: InputEvent) -> void:
 
 func _toggle_pause() -> void:
 	var tree := get_tree()
-	tree.paused = not tree.paused
+	tree.paused = not (tree.paused or frame_step_started or frame_advance_playing)
+	pending_frame_steps = 0
+	frame_step_started = false
+	frame_advance_hold_deadline_msec = 0
+	frame_advance_playing = false
 	if not tree.paused:
-		# A release during pause cancels the charge instead of firing it.
-		if not jump_released and not Input.is_action_pressed(&"charge_jump"):
-			is_charging_jump = false
-		if not shot_released and not Input.is_action_pressed(&"charge_weapon"):
-			is_charging_shot = false
+		_cancel_released_charges()
 	_update_mouse_mode()
+
+
+func _release_frame_advance() -> void:
+	frame_advance_hold_deadline_msec = 0
+	if frame_advance_playing:
+		frame_advance_playing = false
+		get_tree().paused = true
+		_update_mouse_mode()
+
+
+func _advance_paused_simulation() -> void:
+	if pending_frame_steps == 0:
+		if frame_advance_hold_deadline_msec > 0 and Time.get_ticks_msec() >= frame_advance_hold_deadline_msec:
+			frame_advance_hold_deadline_msec = 0
+			frame_advance_playing = true
+			get_tree().paused = false
+			_cancel_released_charges()
+		return
+	# Skip any extra catch-up physics ticks before the idle frame.
+	get_tree().paused = frame_step_started
+	if not frame_step_started:
+		frame_step_started = true
+		_cancel_released_charges()
+
+
+func _process_frame_step() -> void:
+	if not frame_step_started:
+		return
+	var tree := get_tree()
+	tree.paused = false
+	# Defer the pause from an idle timer so idle processing, timers, and tweens finish.
+	tree.create_timer(0.0).timeout.connect(_finish_frame_step, CONNECT_DEFERRED)
+
+
+func _finish_frame_step() -> void:
+	if frame_step_started:
+		get_tree().paused = true
+		frame_step_started = false
+		pending_frame_steps -= 1
+
+
+func _cancel_released_charges() -> void:
+	# A release during pause cancels the charge instead of firing it.
+	if not jump_released and not Input.is_action_pressed(&"charge_jump"):
+		is_charging_jump = false
+	if not shot_released and not Input.is_action_pressed(&"charge_weapon"):
+		is_charging_shot = false
 
 
 func _pointer_position(event: InputEvent) -> Vector2:

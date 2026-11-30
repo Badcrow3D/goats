@@ -5,6 +5,7 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
 turret needs more animation, activation light and aiming, explosion frame
 army bunker things, buildings on level
+dirt color use level image pixels
 
 + health, +25 health not past maximum, can be destroyed
 + crate, hides random, for now health or mine, can break to reveal from weapon or walking, parachutes down later, could also provide weapon or ammo when limited in future
@@ -12,6 +13,8 @@ army bunker things, buildings on level
 + buttons
 
 on activate new goat or begin match, swish active bottom goat name plate so that it starts a bit higher up and then goes down to its destination, hide old nameplate right away
+when paused show pause message
+when console open pause and show message
 
 + goat pixel emoji face reactions instead of voices, still add sound effects
 + targets and goals objects
@@ -26,6 +29,14 @@ fly damage numbers up when taking damage
 knock health bar portions off when taking damage, flash it white
 fly saddle team color square off with bounce on death, after settle raise team colored flag
 
+falling damage, ends turn, adjust bouncing
+turn time limit, time display
+retreat time after shot, then turn ends, player switch notice
+
+dirt settling is frame rate dependent in current form
+tall pixel towers of dirt should fall
+dirt falling in air dissapears after some time
+
 ambient butterflies, maybe other critters
 
 background parallax layers
@@ -37,13 +48,6 @@ Main menu: New match, Teams, quit
 New match: add team, remove team, Teams, back
 Teams: add team, remove team, Edit team
 Edit team: team name, 12 goat names, save, cancel, back
-
-falling damage, ends turn, adjust bouncing
-turn time limit, time display
-retreat time after shot, then turn ends, player switch notice
-
-dirt settling is frame rate dependent in current form
-tall pixel towers of dirt should fall
 
 ------------------------------------
 
