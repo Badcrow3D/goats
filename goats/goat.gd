@@ -228,7 +228,7 @@ func set_nameplate_visible(visible_on_goat: bool) -> void:
 
 
 func has_charge_weapon() -> bool:
-	return mode in [Mode.LAUNCHER, Mode.GRENADE, Mode.HOMING, Mode.DIRT]
+	return mode in [Mode.GRAPPLE, Mode.LAUNCHER, Mode.GRENADE, Mode.HOMING, Mode.DIRT]
 
 
 func _select_weapon() -> void:

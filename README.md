@@ -16,7 +16,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 - **Shift** switches the active goat to Goat Only mode.
 - **Q** cycles through Goat Only → Grapple → Missile → Grenade → Rockets → Cannon → Laser → Homing → Airstrike → Turret → Dirt → Mines → Goat Only.
 - **1** selects Missile, **2** Grenade, **3** Rockets, **4** Cannon, **5** Laser, **6** Homing, **7** Airstrike, **8** Turret, **9** Dirt, and **0** Mines.
-- **E** selects Grapple mode. Aim with **W / S** and press **Space** to fire the grapple. Hold **W** to reel in and pull the goat toward the anchor. While airborne, hold **S** to lengthen the rope and use **A / D** to build swing momentum. Press **Space** again to release.
+- **E** selects Grapple mode. Aim with **W / S** and hold **Space** to charge the hook. Release to launch, or let it fire at full charge. The hook swings when its 500-pixel rope runs taut and attaches on impact. Hold **W** to reel the flying hook toward the goat. Once the hook catches, holding **W** pulls the goat toward the anchor. While airborne, hold **S** to lengthen the rope and use **A / D** to build swing momentum. Press **Space** again to release.
 - Tap **Enter** while grounded with the grapple connected to bounce into a swing. Each goat can bounce once every two seconds.
 - Hold **Enter** to charge a jump in Goat Only mode. Release to jump.
 - Hold **Space** to charge a shot in Missile or Grenade mode. Release to fire. The grenade fuse starts at three seconds and is shown above the active goat in Grenade mode. Press **2** to select Grenade, then press **2** again while it is equipped to advance the fuse by one second, wrapping from five to one. Grenades count down from launch.

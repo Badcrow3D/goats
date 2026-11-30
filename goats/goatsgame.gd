@@ -62,7 +62,8 @@ const TRAIL_SMOKE_WIND_SPEED := 20.0
 const DIRT_GRAVITY := 400.0
 const GRAPPLE_RANGE := 500.0
 const GRAPPLE_CHUNK_PIXELS := 2.0
-const GRAPPLE_MISS_SECONDS := 0.2
+const HOOK_CATCH_RADIUS := 2 # Terrain pixels from the center to the outer prongs.
+const HOOK_TEXTURE := preload("res://sprites/hook-7x7.png")
 const GRAPPLE_REEL_SPEED := 80.0
 const GRAPPLE_REEL_MOMENTUM_EXPONENT := 1.5
 const GRAPPLE_SWING_ACCELERATION := 150.0
@@ -241,7 +242,9 @@ var crow: Crow
 var grapple_line := Node2D.new()
 var grapple_start_pixel := Vector2i.ZERO
 var grapple_end_pixel := Vector2i.ZERO
-var grapple_miss_time := 0.0
+var hook := Sprite2D.new()
+var hook_flying := false
+var hook_velocity := Vector2.ZERO
 var grapple_attached := false
 var grapple_target: Area2D
 var grapple_target_offset := Vector2.ZERO
@@ -300,6 +303,10 @@ func _ready() -> void:
 	grapple_line.z_as_relative = false
 	grapple_line.z_index = 1
 	terrain_view.add_child(grapple_line)
+	hook.texture = HOOK_TEXTURE
+	hook.hframes = 8
+	hook.vframes = 4
+	grapple_line.add_child(hook)
 	laser_line.draw.connect(func(): _draw_pixel_span(laser_line, laser_start_pixel, laser_end_pixel))
 	laser_line.hide()
 	laser_line.z_as_relative = false
@@ -644,9 +651,9 @@ func _has_spawn_walkway(mask: Terrain, at: Vector2) -> bool:
 				return false
 	return true
 
-func _bitmap_body_rect(at: Vector2) -> Rect2i:
+func _bitmap_body_rect(at: Vector2, snap_to_grid := true) -> Rect2i:
 	# Cover every source pixel touched by the goat's world-space collision box.
-	var origin := at.round() + Vector2(goat_body.position)
+	var origin := (at.round() if snap_to_grid else at) + Vector2(goat_body.position)
 	var pixel_start := Vector2i((origin / terrain_view.scale).floor())
 	var pixel_end := Vector2i(((origin + Vector2(goat_body.size)) / terrain_view.scale).ceil())
 	return Rect2i(pixel_start, pixel_end - pixel_start)
@@ -1177,24 +1184,21 @@ func _physics_process(delta: float) -> void:
 		var displacement := (terrain_view.to_local(active_goat.global_position) - camera_follow_origin).abs()
 		if displacement.x >= CAMERA_FOLLOW_MOVE_PIXELS or displacement.y >= CAMERA_FOLLOW_MOVE_PIXELS:
 			_pan_camera_to_active_goat()
-	if grapple_line.visible:
-		if grapple_miss_time > 0.0:
-			grapple_miss_time = maxf(0.0, grapple_miss_time - delta)
-			if grapple_miss_time == 0.0:
-				grapple_line.hide()
-
 	var can_aim := (
 		not match_camera_intro and not selecting_target
 		and active_goat.mode not in [Goat.Mode.GOAT_ONLY, Goat.Mode.AIRSTRIKE, Goat.Mode.TURRET, Goat.Mode.MINES]
 		and _can_control_movement()
 		and is_zero_approx(direction)
 	)
-	if can_aim and rocket_burst == null and not grapple_attached and not console.visible:
+	if can_aim and rocket_burst == null and not hook_flying and not grapple_attached and not console.visible:
 		var elevation := Input.get_axis(&"aim_down", &"aim_up")
 		active_goat.aim_degrees = clampf(active_goat.aim_degrees + elevation * aim_speed * delta, -90.0, 90.0)
 
 	active_goat.update_aim_pose(can_aim or grapple_attached, active_goat.aim_degrees, cursor_distance)
+	if hook_flying:
+		_step_hook(delta)
 	if grapple_attached:
+		hook.global_position = grapple_anchor
 		var start_pixel := Vector2i(terrain_view.to_local(active_goat.muzzle_tip_position()).floor())
 		if start_pixel != grapple_start_pixel:
 			grapple_start_pixel = start_pixel
@@ -1407,7 +1411,7 @@ func _handle_camera_input(event: InputEvent) -> void:
 	if active_goat != null and not _can_use_ground_controls() and not (
 			event is InputEventMouseMotion
 			or event.is_action(&"arena_pointer")
-			or (grapple_attached and (
+			or ((grapple_attached or hook_flying) and (
 				event.is_action(&"fire_grapple")
 				or event.is_action(&"camera_zoom_in")
 				or event.is_action(&"camera_zoom_out")
@@ -1646,18 +1650,14 @@ func _toggle_console() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if match_camera_intro or console.visible or rocket_burst != null:
 		return
-	if grapple_attached and event.is_action(&"fire_grapple"):
+	if (grapple_attached or hook_flying) and event.is_action(&"fire_grapple"):
 		if event.is_action_pressed(&"fire_grapple"):
 			_disconnect_grapple()
 		get_viewport().set_input_as_handled()
 		return
 	if not _can_use_ground_controls():
 		return
-	if event.is_action(&"fire_grapple") and active_goat.mode == Goat.Mode.GRAPPLE:
-		if event.is_action_pressed(&"fire_grapple"):
-			_fire_grapple()
-		get_viewport().set_input_as_handled()
-	elif event.is_action(&"charge_weapon") and active_goat.mode in [Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE] and (selecting_target or target_marker == null):
+	if event.is_action(&"charge_weapon") and active_goat.mode in [Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE] and (selecting_target or target_marker == null):
 		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
 			if selecting_target:
 				if active_goat.mode == Goat.Mode.AIRSTRIKE:
@@ -1854,7 +1854,10 @@ func _update_rope_contacts(pivot: Vector2, origin: Vector2, next_origin: Vector2
 				grapple_line.queue_redraw()
 			else:
 				# The final partial chunk has no free joint beyond it.
-				active_goat.velocity = Vector2.ZERO
+				if hook_flying:
+					hook_velocity = Vector2.ZERO
+				else:
+					active_goat.velocity = Vector2.ZERO
 			return true
 		chunk_start = joint
 	return false
@@ -1901,17 +1904,15 @@ func _circle_box_correction(center: Vector2, radius: float, box: Rect2) -> Vecto
 	return (offset / distance if distance > 0.0 else Vector2.UP) * (radius - distance)
 
 
-func _nearest_standing_position(at: Vector2) -> Vector2:
-	if _body_is_free(at) and not _item_blocks_goat(at):
-		return at
-	var distance := 1
+func _standing_position_after_detach(body: Goat) -> Vector2:
+	var at := body.position
 	while true:
-		for offset in range(-distance, distance + 1):
-			for step: Vector2 in [Vector2(offset, -distance), Vector2(offset, distance),
-					Vector2(-distance, offset), Vector2(distance, offset)]:
-				if _body_is_free(at + step) and not _item_blocks_goat(at + step):
-					return at + step
-		distance += 1
+		# A swing can end between grid points. Clear the full standing footprint.
+		var rect := _bitmap_body_rect(at, false)
+		if terrain.rect_is_free(rect.position.x, rect.position.y, rect.size.x, rect.size.y) \
+				and not _item_blocks_goat(at) and _goat_at(body, at) == null:
+			break
+		at.y -= 1.0
 	return at
 
 
@@ -1919,21 +1920,112 @@ func _disconnect_grapple() -> void:
 	if grapple_attached:
 		active_goat.aim_locked = false
 		# The standing rectangle can overlap a corner cleared by the circle.
-		active_goat.position = _nearest_standing_position(active_goat.position)
+		active_goat.position = _standing_position_after_detach(active_goat)
 		active_goat.last_ground_position = active_goat.position
 	grapple_attached = false
 	grapple_target = null
 	grapple_bends.clear()
-	grapple_miss_time = 0.0
+	hook_flying = false
 	grapple_line.hide()
 
 
-func _fire_grapple() -> void:
-	var origin := active_goat.muzzle_tip_position()
-	var end := origin + active_goat.aim_direction() * GRAPPLE_RANGE
+func _fire_grapple(direction: Vector2, power: float) -> void:
+	hook_flying = true
+	grapple_length = GRAPPLE_RANGE
+	grapple_anchor = active_goat.muzzle_tip_position()
+	hook.global_position = grapple_anchor
+	hook_velocity = direction * Projectile.DEFAULT_SPEED * power
+	grapple_start_pixel = Vector2i(hook.position.floor())
+	grapple_end_pixel = grapple_start_pixel
+	grapple_line.show()
+	grapple_line.queue_redraw()
+
+
+# Reverse the stored path when changing which end of the rope is moving.
+func _reverse_rope(anchor: Vector2) -> void:
+	grapple_anchor = anchor
+	grapple_bends.reverse()
+	var previous := anchor
+	var length := 0.0
+	for bend in grapple_bends:
+		length += previous.distance_to(bend.joint)
+		bend.pinned_length = length
+		bend.winding *= -1.0
+		previous = bend.joint
+
+
+func _step_hook(delta: float) -> void:
+	var muzzle := active_goat.muzzle_tip_position()
+	if muzzle != grapple_anchor:
+		var old_muzzle := grapple_anchor
+		_reverse_rope(hook.global_position)
+		_update_rope_contacts(_rope_pivot(), old_muzzle, muzzle)
+		_reverse_rope(muzzle)
+	var gravity := active_goat.get_gravity() * gravity_scale
+	var reel_speed := GRAPPLE_REEL_SPEED * Input.get_action_strength(&"aim_up") if not console.visible else 0.0
+	var steps := maxi(1, ceili((hook_velocity.length() + reel_speed + gravity.length() * delta) * delta))
+	var dt := delta / steps
+	for step in steps:
+		hook_velocity += gravity * dt
+		var origin := hook.global_position
+		var pivot := _rope_pivot()
+		var pinned := _pinned_length()
+		if reel_speed > 0.0:
+			var deployed := pinned + pivot.distance_to(origin)
+			grapple_length = maxf(pinned, minf(grapple_length, deployed) - reel_speed * dt)
+		var available := maxf(0.0, grapple_length - pinned)
+		var span := origin + hook_velocity * dt - pivot
+		var end := pivot + span.limit_length(available)
+		if span.length() >= available:
+			var radial := span.normalized()
+			hook_velocity -= radial * maxf(0.0, hook_velocity.dot(radial))
+		if origin == end and available > 0.0 and reel_speed == 0.0:
+			continue
+		var fraction := _hook_hit_fraction(origin, end, reel_speed > 0.0)
+		var reached := origin.lerp(end, fraction) if fraction >= 0.0 else end
+		# The tip can enter the contact cell. Only test the rope up to its near side.
+		var rope_end := reached.move_toward(origin, 0.001) if fraction >= 0.0 else reached
+		if not (reel_speed > 0.0 and fraction >= 0.0) and _update_rope_contacts(pivot, origin, rope_end):
+			grapple_target = null
+			continue
+		hook.global_position = reached
+		if fraction >= 0.0:
+			hook_flying = false
+			grapple_attached = true
+			_reverse_rope(reached)
+			grapple_length = _pinned_length() + _rope_pivot().distance_to(muzzle)
+			active_goat.aim_locked = true
+			_cancel_jump()
+			active_goat.velocity = Vector2.ZERO
+			active_goat.update_walk_pose(false)
+			break
+		if available == 0.0:
+			if grapple_bends.is_empty():
+				_disconnect_grapple()
+				return
+			grapple_bends.pop_back()
+	grapple_start_pixel = Vector2i(terrain_view.to_local(muzzle).floor())
+	grapple_end_pixel = Vector2i(hook.position.floor())
+	hook.frame = posmod(roundi((hook_velocity.angle() + PI / 2.0) * hook.hframes / TAU), hook.hframes)
+	grapple_line.queue_redraw()
+
+
+func _hook_hit_fraction(origin: Vector2, end: Vector2, retracting: bool) -> float:
 	var terrain_origin := terrain_view.to_local(origin)
 	var terrain_end := terrain_view.to_local(end)
-	var hit_fraction := _terrain_hit_fraction(terrain_origin, terrain_end - terrain_origin)
+	var motion := terrain_end - terrain_origin
+	var hit_fraction := _terrain_hit_fraction(terrain_origin, motion)
+	if retracting:
+		# Sweep the prongs as well as the center so a one-pixel ledge can catch the hook.
+		for y in range(-HOOK_CATCH_RADIUS, HOOK_CATCH_RADIUS + 1):
+			for x in range(-HOOK_CATCH_RADIUS, HOOK_CATCH_RADIUS + 1):
+				if hit_fraction == 0.0:
+					return hit_fraction
+				var fraction := _terrain_hit_fraction(terrain_origin + Vector2(x, y), motion)
+				if fraction >= 0.0 and (hit_fraction < 0.0 or fraction < hit_fraction):
+					hit_fraction = fraction
+	if origin == end:
+		return hit_fraction
 	var ray := PhysicsRayQueryParameters2D.create(origin, end,
 		GoatHurtbox.COLLISION_MASK | LevelItem.COLLISION_MASK, [active_goat.get_hurtbox().get_rid()])
 	ray.collide_with_areas = true
@@ -1941,37 +2033,24 @@ func _fire_grapple() -> void:
 	ray.hit_from_inside = true
 	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty():
-		var target_fraction := origin.distance_to(hit.position) / GRAPPLE_RANGE
+		var target_fraction := origin.distance_to(hit.position) / origin.distance_to(end)
 		if hit_fraction < 0.0 or target_fraction <= hit_fraction:
 			hit_fraction = target_fraction
 			grapple_target = hit.collider
 			grapple_target_offset = grapple_target.to_local(hit.position)
-	grapple_miss_time = GRAPPLE_MISS_SECONDS if hit_fraction < 0.0 else 0.0
-	if hit_fraction >= 0.0:
-		grapple_attached = true
-		active_goat.aim_locked = true
-		_cancel_jump()
-		terrain_end = terrain_origin.lerp(terrain_end, hit_fraction)
-		grapple_anchor = terrain_view.to_global(terrain_end)
-		grapple_length = origin.distance_to(grapple_anchor)
-		active_goat.velocity = Vector2.ZERO
-		active_goat.update_walk_pose(false)
-	grapple_start_pixel = Vector2i(terrain_origin.floor())
-	grapple_end_pixel = Vector2i(terrain_end.floor())
-	grapple_line.show()
-	grapple_line.queue_redraw()
+	return hit_fraction
 
 
 func _draw_grapple_line() -> void:
 	if grapple_bends.is_empty():
 		_draw_pixel_span(grapple_line, grapple_start_pixel, grapple_end_pixel)
 		return
-	var from := grapple_end_pixel
+	var from := grapple_start_pixel if hook_flying else grapple_end_pixel
 	for bend in grapple_bends:
 		var joint := Vector2i(terrain_view.to_local(bend.joint).floor())
 		_draw_pixel_span(grapple_line, from, joint)
 		from = joint
-	_draw_pixel_span(grapple_line, from, grapple_start_pixel)
+	_draw_pixel_span(grapple_line, from, grapple_end_pixel if hook_flying else grapple_start_pixel)
 
 
 func _draw_pixel_span(line: Node2D, from: Vector2i, to: Vector2i) -> void:
@@ -2174,7 +2253,9 @@ func _update_shot_charge(delta: float) -> void:
 	var charge_ratio := minf(shot_charge / fire_charge_time, 1.0)
 	var power := lerpf(fire_min_amount, fire_max_amount, charge_ratio)
 	var direction := active_goat.aim_direction()
-	if active_goat.mode == Goat.Mode.DIRT:
+	if active_goat.mode == Goat.Mode.GRAPPLE:
+		_fire_grapple(direction, power)
+	elif active_goat.mode == Goat.Mode.DIRT:
 		_fire_dirt(direction, power)
 	else:
 		_fire_projectile(direction, power)
