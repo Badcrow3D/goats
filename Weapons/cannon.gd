@@ -1,4 +1,4 @@
-extends "res://goats/projectile.gd"
+extends "res://Weapons/projectile.gd"
 
 signal hit_target(at: Vector2, target: Area2D, direction: Vector2)
 signal hit_terrain(at: Vector2)

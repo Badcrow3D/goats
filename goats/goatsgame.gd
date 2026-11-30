@@ -1,6 +1,6 @@
 extends "res://goats/goat_controller.gd"
 
-const AIRSTRIKE := preload("res://goats/airstrike.tscn")
+const AIRSTRIKE := preload("res://Weapons/airstrike.tscn")
 const AIRSTRIKE_DRIFT_SPEED := 30.0
 const AIRSTRIKE_OFFSETS := [-30.0, -10.0, 10.0, 30.0]
 const AIRSTRIKE_DURATION := 0.5
@@ -22,20 +22,20 @@ const MODE_SELECTION_ACTIONS := {
 const GOAT_SCENE := preload("res://goats/goat.tscn")
 const GoatHurtbox := preload("res://goats/goat_hurtbox.gd")
 const LevelItem := preload("res://goats/level_item.gd")
-const ProximityMine := preload("res://goats/proximity_mine.gd")
-const PROXIMITY_MINE := preload("res://goats/proximity_mine.tscn")
+const ProximityMine := preload("res://Weapons/proximity_mine.gd")
+const PROXIMITY_MINE := preload("res://Weapons/proximity_mine.tscn")
 const MINE_SHOT_INTERVAL := 0.2
 const MINE_LAUNCH_VELOCITY := Vector2(120.0, -35.0)
 const SECOND_MINE_RANGE_MULTIPLIER := 1.35
-const DirtDrop := preload("res://goats/dirt_drop.gd")
-const DIRT_PROJECTILE := preload("res://goats/dirt_projectile.tscn")
-const TURRET := preload("res://goats/turret.tscn")
-const TURRET_BULLET := preload("res://goats/bullet.tscn")
+const DirtDrop := preload("res://Weapons/dirt_drop.gd")
+const DIRT_PROJECTILE := preload("res://Weapons/dirt_projectile.tscn")
+const TURRET := preload("res://Weapons/turret.tscn")
+const TURRET_BULLET := preload("res://Weapons/bullet.tscn")
 const TURRET_BULLET_GOAT_DAMAGE := 3
 const MINI_BLAST_RADIUS := 2
 const MINI_BLAST_SCORCH_WIDTH := 2
-const Turret := preload("res://goats/turret.gd")
-const TurretHurtbox := preload("res://goats/turret_hurtbox.gd")
+const Turret := preload("res://Weapons/turret.gd")
+const TurretHurtbox := preload("res://Weapons/turret_hurtbox.gd")
 const TURRET_BLAST_DAMAGE := 25
 # The standing goat sprite is 12 pixels long at 2x scale.
 const TURRET_PLACEMENT_DISTANCE := 32.0
@@ -63,10 +63,11 @@ const DIRT_GRAVITY := 400.0
 const GRAPPLE_RANGE := 500.0
 const GRAPPLE_CHUNK_PIXELS := 2.0
 const HOOK_CATCH_RADIUS := 2 # Terrain pixels from the center to the outer prongs.
+const ROPE_COLOR := Color("#fadba3")
 const HOOK_TEXTURE := preload("res://sprites/hook-7x7.png")
 const GRAPPLE_REEL_SPEED := 80.0
 const GRAPPLE_REEL_MOMENTUM_EXPONENT := 1.5
-const GRAPPLE_SWING_ACCELERATION := 150.0
+const GRAPPLE_SWING_ACCELERATION := 300.0
 const GRAPPLE_SWING_DRAG := 0.18 # Per second, applied to tangential speed.
 const GRAPPLE_MAX_SPEED := 360.0 # Six world pixels per 60 Hz tick.
 const GRAPPLE_SWING_RESTITUTION := 0.75
@@ -130,7 +131,7 @@ class MatchSetup:
 
 const WALK_HOLD_MSEC := 80
 const wind_max := 6
-const ROCKET := preload("res://goats/rocket.tscn")
+const ROCKET := preload("res://Weapons/rocket.tscn")
 const ROCKET_INTERVAL := 0.250
 const ROCKET_MIN_SPREAD_DEGREES := 2.0
 const ROCKET_MAX_SPREAD_DEGREES := 5.0
@@ -138,8 +139,8 @@ const ROCKET_SPEED_MULTIPLIER := 0.5
 const ROCKET_BLAST_RADIUS := 9
 const ROCKET_EXPLOSION_SCALE := 0.5
 const GOAT_DEATH_BLAST_DAMAGE := 25
-const Cannon := preload("res://goats/cannon.gd")
-const CANNON := preload("res://goats/cannon.tscn")
+const Cannon := preload("res://Weapons/cannon.gd")
+const CANNON := preload("res://Weapons/cannon.tscn")
 const CANNON_SPREAD_DEGREES := 3.0
 const CANNON_DAMAGE := 25
 const DEFAULT_EXPLOSION_RADIUS := 18.0
@@ -203,12 +204,13 @@ var dirt_diagonal_steps := 2
 var scorch_radius_modifier := 3.0
 var level_filename := DEFAULT_LEVEL
 var walk_start_msec := 0
-const Homing := preload("res://goats/homing.gd")
+const Homing := preload("res://Weapons/homing.gd")
 const TARGET_CURSOR_SPEED := 240.0
 var target_marker: Sprite2D
 var selecting_target := false
 var shot_charge := 0.0
 var is_charging_shot := false
+var jump_unavailable := false
 var shot_released := false
 var outstanding_rockets := 0
 var outstanding_airstrike_drops := 0
@@ -307,7 +309,7 @@ func _ready() -> void:
 	hook.hframes = 8
 	hook.vframes = 4
 	grapple_line.add_child(hook)
-	laser_line.draw.connect(func(): _draw_pixel_span(laser_line, laser_start_pixel, laser_end_pixel))
+	laser_line.draw.connect(func(): _draw_pixel_span(laser_line, laser_start_pixel, laser_end_pixel, Color.WHITE))
 	laser_line.hide()
 	laser_line.z_as_relative = false
 	laser_line.z_index = grapple_line.z_index
@@ -1210,7 +1212,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_charge_meters() -> void:
-	active_goat.update_jump_meter(is_charging_jump and not jump_released, jump_charge / jump_charge_time)
+	if not Input.is_action_pressed(&"charge_jump"):
+		jump_unavailable = false
+	active_goat.update_jump_meter(
+		is_charging_jump and not jump_released, jump_charge / jump_charge_time, jump_unavailable
+	)
 	active_goat.update_shot_meter(is_charging_shot, shot_charge / fire_charge_time)
 
 
@@ -1236,6 +1242,7 @@ func _cycle_goat(step: int) -> void:
 func _switch_active_goat(next_goat: Goat) -> void:
 	_clear_target()
 	_cancel_jump()
+	jump_unavailable = false
 	is_charging_shot = false
 	shot_released = false
 	walk_start_msec = 0
@@ -1641,6 +1648,7 @@ func _toggle_console() -> void:
 	var is_open := not console.visible
 	if is_open:
 		_cancel_jump()
+		jump_unavailable = false
 		is_charging_shot = false
 		shot_released = false
 	console.set_open(is_open)
@@ -1648,7 +1656,26 @@ func _toggle_console() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if match_camera_intro or console.visible or rocket_burst != null:
+	if match_camera_intro or console.visible:
+		return
+	if active_goat != null and event.is_action(&"charge_jump"):
+		if event.is_action_pressed(&"charge_jump"):
+			jump_unavailable = rocket_burst != null or not _mode_allows_jump() or not _can_use_ground_controls()
+			if not jump_unavailable:
+				if grapple_attached:
+					jump_unavailable = not _bounce_on_grapple()
+				elif _can_control_movement():
+					_handle_jump_input(event)
+				else:
+					jump_unavailable = true
+		elif event.is_action_released(&"charge_jump") and not Input.is_action_pressed(&"charge_jump"):
+			jump_unavailable = false
+			if rocket_burst == null and _mode_allows_jump() and _can_use_ground_controls() and not grapple_attached:
+				_handle_jump_input(event)
+		_update_charge_meters()
+		get_viewport().set_input_as_handled()
+		return
+	if rocket_burst != null:
 		return
 	if (grapple_attached or hook_flying) and event.is_action(&"fire_grapple"):
 		if event.is_action_pressed(&"fire_grapple"):
@@ -1693,13 +1720,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
 			_fire_mine_burst()
 		get_viewport().set_input_as_handled()
-	elif event.is_action(&"charge_jump") and _mode_allows_jump():
-		if grapple_attached:
-			if event.is_action_pressed(&"charge_jump"):
-				_bounce_on_grapple()
-		else:
-			super(event)
-		get_viewport().set_input_as_handled()
 	elif event.is_action(&"charge_weapon") and active_goat.has_charge_weapon():
 		if event.is_action_pressed(&"charge_weapon") and not is_charging_shot and _shot_simulation_finished():
 			is_charging_shot = true
@@ -1709,12 +1729,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _bounce_on_grapple() -> void:
+func _bounce_on_grapple() -> bool:
 	if not is_zero_approx(active_goat.grapple_bounce_cooldown):
-		return
+		return false
 	var tangent := _rope_pivot().direction_to(active_goat.muzzle_tip_position()).orthogonal()
 	if tangent == Vector2.ZERO:
-		return
+		return false
 	if is_zero_approx(tangent.y):
 		# Directly below the pivot, either side of the arc rises.
 		var direction := Input.get_axis(&"walk_left", &"walk_right")
@@ -1727,6 +1747,7 @@ func _bounce_on_grapple() -> void:
 	var speed := sqrt(2.0 * gravity * GRAPPLE_BOUNCE_HEIGHT)
 	active_goat.velocity = tangent * minf(speed, GRAPPLE_MAX_SPEED) * GRAPPLE_BOUNCE_STRENGTH
 	active_goat.grapple_bounce_cooldown = GRAPPLE_BOUNCE_COOLDOWN
+	return true
 
 
 func _step_grapple(delta: float) -> void:
@@ -1754,12 +1775,10 @@ func _step_grapple(delta: float) -> void:
 		if radial == Vector2.ZERO:
 			radial = -active_goat.aim_direction()
 		var tangent := radial.orthogonal()
-		var acceleration := gravity
-		if not grounded:
-			acceleration.x += steer * GRAPPLE_SWING_ACCELERATION
-		var speed := (active_goat.velocity + acceleration * dt).dot(tangent)
+		var speed := (active_goat.velocity + gravity * dt).dot(tangent)
 		var length_now := clampf(free_length + reel_speed * GRAPPLE_REEL_SPEED * dt, minf(free_length, 1.0), GRAPPLE_RANGE - pinned)
 		if not grounded:
+			speed += steer * GRAPPLE_SWING_ACCELERATION * dt
 			speed *= exp(-GRAPPLE_SWING_DRAG * dt)
 		# Reeling and swinging share the same travel budget for this collision step.
 		var radial_speed := (length_now - free_length) / dt
@@ -2043,24 +2062,24 @@ func _hook_hit_fraction(origin: Vector2, end: Vector2, retracting: bool) -> floa
 
 func _draw_grapple_line() -> void:
 	if grapple_bends.is_empty():
-		_draw_pixel_span(grapple_line, grapple_start_pixel, grapple_end_pixel)
+		_draw_pixel_span(grapple_line, grapple_start_pixel, grapple_end_pixel, ROPE_COLOR)
 		return
 	var from := grapple_start_pixel if hook_flying else grapple_end_pixel
 	for bend in grapple_bends:
 		var joint := Vector2i(terrain_view.to_local(bend.joint).floor())
-		_draw_pixel_span(grapple_line, from, joint)
+		_draw_pixel_span(grapple_line, from, joint, ROPE_COLOR)
 		from = joint
-	_draw_pixel_span(grapple_line, from, grapple_end_pixel if hook_flying else grapple_start_pixel)
+	_draw_pixel_span(grapple_line, from, grapple_end_pixel if hook_flying else grapple_start_pixel, ROPE_COLOR)
 
 
-func _draw_pixel_span(line: Node2D, from: Vector2i, to: Vector2i) -> void:
+func _draw_pixel_span(line: Node2D, from: Vector2i, to: Vector2i, color: Color) -> void:
 	# Each step fills one pixel on the terrain grid.
 	var pixel := from
 	var distance := (to - pixel).abs()
 	var step := (to - pixel).sign()
 	var error := distance.x - distance.y
 	while true:
-		line.draw_rect(Rect2(Vector2(pixel), Vector2.ONE), Color.WHITE)
+		line.draw_rect(Rect2(Vector2(pixel), Vector2.ONE), color)
 		if pixel == to:
 			break
 		var doubled_error := 2 * error

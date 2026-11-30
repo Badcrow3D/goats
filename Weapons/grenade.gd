@@ -1,4 +1,4 @@
-extends "res://goats/projectile.gd"
+extends "res://Weapons/projectile.gd"
 
 const BOUNCE_RESTITUTION := 0.55
 const MIN_FUSE_SECONDS := 1

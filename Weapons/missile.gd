@@ -1,4 +1,4 @@
-extends "res://goats/projectile.gd"
+extends "res://Weapons/projectile.gd"
 
 signal trail_sampled(at: Vector2)
 

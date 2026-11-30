@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://8cps383vrqb8"]
 
-[ext_resource type="PackedScene" uid="uid://d3edq3jnxii8v" path="res://goats/turret.tscn" id="2_1rxlh"]
+[ext_resource type="PackedScene" uid="uid://d3edq3jnxii8v" path="res://Weapons/turret.tscn" id="2_1rxlh"]
 [ext_resource type="Texture2D" uid="uid://dtk8305fl0qa7" path="res://sprites/cursor2.png" id="4_cursor"]
 [ext_resource type="Texture2D" uid="uid://dnq7vkaobym62" path="res://sprites/goat-24x24.png" id="7_layers"]
 [ext_resource type="Script" uid="uid://dhlyoougflpuv" path="res://goats/goat.gd" id="8_goat_state"]

@@ -2,6 +2,8 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 
 + Sound and music
 
+review use of hook sprite sheet
+allow jump off wall on grapple rope not just ground
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
 turret needs more animation, activation light and aiming, explosion frame
 army bunker things, buildings on level
@@ -33,6 +35,7 @@ falling damage, ends turn, adjust bouncing
 turn time limit, time display
 retreat time after shot, then turn ends, player switch notice
 
+check stuck into terrain while swinging glitches
 dirt settling is frame rate dependent in current form
 tall pixel towers of dirt should fall
 dirt falling in air dissapears after some time

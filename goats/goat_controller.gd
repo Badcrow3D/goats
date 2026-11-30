@@ -1,11 +1,11 @@
 extends Node2D
 
 const GoatState := preload("res://goats/goat.gd")
-const Projectile := preload("res://goats/projectile.gd")
-const GRENADE := preload("res://goats/grenade.tscn")
-const Grenade := preload("res://goats/grenade.gd")
-const MISSILE := preload("res://goats/missile.tscn")
-const Missile := preload("res://goats/missile.gd")
+const Projectile := preload("res://Weapons/projectile.gd")
+const GRENADE := preload("res://Weapons/grenade.tscn")
+const Grenade := preload("res://Weapons/grenade.gd")
+const MISSILE := preload("res://Weapons/missile.tscn")
+const Missile := preload("res://Weapons/missile.gd")
 const JUMP_CHARGE_FRAME_SECONDS := 0.08
 
 @export var walk_speed := 32.0
@@ -231,7 +231,7 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 		return null
 	var scene := GRENADE if active_goat.mode == GoatState.Mode.GRENADE else MISSILE
 	if active_goat.mode == GoatState.Mode.HOMING:
-		scene = preload("res://goats/homing.tscn")
+		scene = preload("res://Weapons/homing.tscn")
 	var projectile := scene.instantiate() as Projectile
 	if projectile is Grenade:
 		projectile.fuse_seconds = grenade_fuse_seconds

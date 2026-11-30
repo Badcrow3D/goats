@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bh8acaffptpi2"]
 
-[ext_resource type="Script" uid="uid://dejfrdm88ghha" path="res://goats/grenade.gd" id="1_e5dnr"]
+[ext_resource type="Script" uid="uid://dejfrdm88ghha" path="res://Weapons/grenade.gd" id="1_e5dnr"]
 
 [sub_resource type="CircleShape2D" id="GrenadeShape"]
 radius = 3.0

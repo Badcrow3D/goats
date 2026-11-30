@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://xdqaoacr32hy"]
 
-[ext_resource type="Script" uid="uid://dsqejrteeuw0u" path="res://goats/proximity_mine.gd" id="1"]
+[ext_resource type="Script" uid="uid://dsqejrteeuw0u" path="res://Weapons/proximity_mine.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://nem5bmar8b8u" path="res://sprites/mine-7x5.png" id="2"]
 
 [sub_resource type="RectangleShape2D" id="MineShape"]

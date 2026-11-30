@@ -425,9 +425,11 @@ func _apply_mode_layers() -> void:
 	_sprite.visible = not _bounce_pose.visible and not _aim_pose.visible
 
 
-func update_jump_meter(show_charge: bool, charge_ratio: float) -> void:
-	_jump_meter.visible = show_charge
-	if show_charge:
+func update_jump_meter(show_charge: bool, charge_ratio: float, show_unavailable: bool) -> void:
+	_jump_meter.visible = show_charge or show_unavailable
+	if show_unavailable:
+		_jump_meter.frame = _jump_meter.vframes - 1
+	elif show_charge:
 		var progress := clampf(charge_ratio, 0.0, 1.0)
 		if is_equal_approx(progress, 1.0):
 			progress = 1.0

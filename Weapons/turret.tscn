@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://d3edq3jnxii8v"]
 
-[ext_resource type="Script" uid="uid://ffn1gtg4xpa1" path="res://goats/turret.gd" id="1_turret"]
+[ext_resource type="Script" uid="uid://ffn1gtg4xpa1" path="res://Weapons/turret.gd" id="1_turret"]
 [ext_resource type="Texture2D" uid="uid://duse6xxva1we2" path="res://sprites/turret-9x10.png" id="2_texture"]
-[ext_resource type="Script" uid="uid://cnoewwriaxhj1" path="res://goats/turret_hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" uid="uid://cnoewwriaxhj1" path="res://Weapons/turret_hurtbox.gd" id="3_hurtbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8y3hr"]
 size = Vector2(8.5, 8)

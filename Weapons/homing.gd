@@ -1,4 +1,4 @@
-extends "res://goats/missile.gd"
+extends "res://Weapons/missile.gd"
 
 const GUIDANCE_DELAY := 1.0
 const TURN_DURATION := 0.25
