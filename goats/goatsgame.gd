@@ -24,7 +24,7 @@ const LevelItem := preload("res://goats/level_item.gd")
 const ProximityMine := preload("res://Weapons/proximity_mine.gd")
 const PROXIMITY_MINE := preload("res://Weapons/proximity_mine.tscn")
 const MINE_SHOT_INTERVAL := 0.2
-const MINE_LAUNCH_VELOCITY := Vector2(120.0, -35.0)
+const MINE_LAUNCH_VELOCITY := Vector2(78.0, -22.75)
 const SECOND_MINE_RANGE_MULTIPLIER := 1.35
 const DirtDrop := preload("res://Weapons/dirt_drop.gd")
 const DIRT_PROJECTILE := preload("res://Weapons/dirt_projectile.tscn")
@@ -2350,7 +2350,6 @@ func _fire_turret() -> void:
 func _fire_dirt(direction: Vector2, power: float) -> void:
 	var dirt := DIRT_PROJECTILE.instantiate() as DirtDrop
 	dirt.solid_items = solid_items
-	dirt.wind_acceleration = (float(wind_speed) / wind_max) * wind_scale / terrain_view.scale.x
 	var muzzle_tip := terrain_view.to_local(active_goat.muzzle_tip_position())
 	var muzzle_base := terrain_view.to_local(active_goat.muzzle_origin())
 	var body_center := terrain_view.to_local(active_goat.to_global(Rect2(goat_body).get_center()))

@@ -10,7 +10,6 @@ const LevelItem := preload("res://goats/level_item.gd")
 var terrain_view: TerrainView
 var solid_items: Array[LevelItem] = []
 var gravity: float
-var wind_acceleration := 0.0
 var max_spread_time: float
 var max_diagonal_steps: int
 var velocity := Vector2.ZERO
@@ -24,7 +23,6 @@ func _ready() -> void:
 	set_process(false)
 
 func _physics_process(delta: float) -> void:
-	velocity.x += wind_acceleration * delta
 	velocity.y += gravity * delta
 	var motion := velocity * delta
 	var steps := maxi(1, ceili(motion.length()))
