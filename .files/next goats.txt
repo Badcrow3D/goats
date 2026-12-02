@@ -1,4 +1,4 @@
-Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with grass etc
+Goats 2 title screen logo, related to icon maybsae, or draw Goats2 terrain with grass etc
 
 + Sound and music
 
@@ -9,6 +9,8 @@ turret needs more animation, activation light and aiming, explosion frame
 army bunker things, buildings on level
 dirt color use level image pixels
 check rocket self impact
+missile expires after some time and shouldnt
+turret should have activation delay
 
 + health, +25 health not past maximum, can be destroyed
 + crate, hides random, for now health or mine, can break to reveal from weapon or walking, parachutes down later, could also provide weapon or ammo when limited in future
@@ -31,6 +33,7 @@ delay damage indicators until end of turn, focus one goat at a time and subtract
 fly damage numbers up when taking damage
 knock health bar portions off when taking damage, flash it white
 fly saddle team color square off with bounce on death, after settle raise team colored flag
+on goat death make them bounce up and then fall back down behind terrain maybe
 
 falling damage, ends turn, adjust bouncing
 turn time limit, time display

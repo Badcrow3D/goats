@@ -8,7 +8,9 @@
 [ext_resource type="Texture2D" uid="uid://bfch5ut2ygac1" path="res://levels/stripes.png" id="12_background"]
 [ext_resource type="Texture2D" uid="uid://c048iqnjf04o3" path="res://levels/level2.png" id="12_level"]
 [ext_resource type="Script" uid="uid://5yw13ir3ocjy" path="res://view/terrain_view.gd" id="13_terrain"]
+[ext_resource type="Texture2D" uid="uid://dh31vgjaqwpx6" path="res://sprites/weapons.png" id="16_2ns0n"]
 [ext_resource type="PackedScene" uid="uid://8cps383vrqb8" path="res://goats/goat.tscn" id="16_goat"]
+[ext_resource type="Texture2D" uid="uid://n36q3xagmbar" path="res://sprites/meters.png" id="17_wds1l"]
 [ext_resource type="Shader" uid="uid://csogdddq5xcnx" path="res://goats/zoom_pixelation.gdshader" id="17_zoom_pixelation"]
 [ext_resource type="Texture2D" uid="uid://cib86inmjlc13" path="res://sprites/arrow.png" id="18_offscreen_arrow"]
 [ext_resource type="PackedScene" uid="uid://bl3oiwvwxvn1m" path="res://goats/barrel.tscn" id="19_barrel"]
@@ -37,6 +39,349 @@ content_margin_right = 4.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxEmpty" id="StyleBox_console_input_focus"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f8ba1"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(0, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ivkf2"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(0, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tn0fl"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(0, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_l6mrl"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(0, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xnfry"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(0, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3ki1m"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(21, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4mmo7"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(42, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rsh2u"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(63, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ib3a3"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(84, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5ms73"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(105, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cfpfe"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(126, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yb1c1"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(0, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cod7b"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(21, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qg3lm"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(0, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7qs1d"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(21, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_km6dp"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(42, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qfhh1"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(63, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_updjr"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(84, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aa37a"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(105, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k3w3w"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(126, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_soehn"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(147, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ablai"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(168, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xx01u"]
+atlas = ExtResource("17_wds1l")
+region = Rect2(189, 0, 21, 21)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_4hbsm"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xnfry")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3ki1m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4mmo7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rsh2u")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ib3a3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5ms73")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cfpfe")
+}],
+"loop": 1,
+"name": &"WeaponAmmo",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yb1c1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cod7b")
+}],
+"loop": 1,
+"name": &"WeaponOn",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qg3lm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7qs1d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_km6dp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qfhh1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_updjr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aa37a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k3w3w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_soehn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ablai")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xx01u")
+}],
+"loop": 1,
+"name": &"WeaponTime",
+"speed": 5.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7fjil"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(21, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mydec"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(21, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a5j11"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(21, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5tyvt"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(21, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_03uc1"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(42, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wds1l"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(42, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jbfis"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(42, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1qpne"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(42, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_33ugw"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(63, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mgt1o"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(63, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7vxbx"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(63, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kxrrf"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(63, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ggkjm"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(84, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lbn2b"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(84, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_77mkm"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(84, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_65hcl"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(84, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_biu84"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(105, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0016i"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(105, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pxabe"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(105, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hpbom"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(105, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uqesx"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(126, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8it8o"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(126, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6kbmx"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(126, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w1qr0"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(126, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_51kjo"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(147, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_46l1w"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(147, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4yuab"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(147, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8pble"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(147, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_54vlb"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(168, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wq2ry"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(168, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vdmfa"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(168, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sns1i"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(168, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_edxgp"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(189, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jj2fy"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(189, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x8r76"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(189, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v37lv"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(189, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bd3j2"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(210, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nwnqm"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(210, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pdpjw"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(210, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gbkst"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(210, 42, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lubbw"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(231, 0, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kva2o"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(231, 63, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3apl5"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(231, 21, 21, 21)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3skfv"]
+atlas = ExtResource("16_2ns0n")
+region = Rect2(231, 42, 21, 21)
 
 [node name="GoatsNewTest" type="Node2D" unique_id=2051334170]
 texture_filter = 1
@@ -227,3 +572,529 @@ follow_viewport_enabled = true
 
 [node name="ArenaCamera" type="Camera2D" parent="." unique_id=845076425]
 position = Vector2(1516, 1174)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=592806339]
+
+[node name="Weapons" type="Control" parent="CanvasLayer" unique_id=133848525]
+texture_filter = 3
+layout_mode = 3
+anchors_preset = 0
+offset_left = 1265.0
+offset_top = 1539.0
+offset_right = 1559.5
+offset_bottom = 1599.5
+scale = Vector2(2, 2)
+
+[node name="CurrentWeapon" type="Label" parent="CanvasLayer/Weapons" unique_id=1850801479]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -47.25
+offset_top = 46.5
+offset_right = 30.75
+offset_bottom = 10.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "Missile"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="GoatB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=5353717]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 11.0
+offset_top = 16.0
+offset_right = 32.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_f8ba1")
+texture_pressed = SubResource("AtlasTexture_ivkf2")
+texture_hover = SubResource("AtlasTexture_tn0fl")
+texture_disabled = SubResource("AtlasTexture_l6mrl")
+
+[node name="GoatL" type="Label" parent="CanvasLayer/Weapons/GoatB" unique_id=1703845418]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -6.5
+offset_top = -8.0
+offset_right = 7.5
+offset_bottom = -19.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "Q"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="GoatM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/GoatB" unique_id=1818034670]
+texture_filter = 1
+position = Vector2(10, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponOn"
+frame = 1
+
+[node name="GrappleB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=1598434448]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 32.0
+offset_top = 16.0
+offset_right = 53.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_7fjil")
+texture_pressed = SubResource("AtlasTexture_mydec")
+texture_hover = SubResource("AtlasTexture_a5j11")
+texture_disabled = SubResource("AtlasTexture_5tyvt")
+
+[node name="GrappleL" type="Label" parent="CanvasLayer/Weapons/GrappleB" unique_id=579389602]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -6.5
+offset_top = -8.0
+offset_right = 7.5
+offset_bottom = -19.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="GrappleM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/GrappleB" unique_id=1492945273]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+frame = 3
+
+[node name="MissileB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=1636165042]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 55.0
+offset_top = 16.0
+offset_right = 76.0
+offset_bottom = 37.0
+toggle_mode = true
+button_pressed = true
+texture_normal = SubResource("AtlasTexture_03uc1")
+texture_pressed = SubResource("AtlasTexture_wds1l")
+texture_hover = SubResource("AtlasTexture_jbfis")
+texture_disabled = SubResource("AtlasTexture_1qpne")
+
+[node name="MissileL" type="Label" parent="CanvasLayer/Weapons/MissileB" unique_id=736779012]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="MissileM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/MissileB" unique_id=1498936292]
+texture_filter = 1
+position = Vector2(10, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponOn"
+
+[node name="GrenadeB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=636940643]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 78.0
+offset_top = 16.0
+offset_right = 99.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_33ugw")
+texture_pressed = SubResource("AtlasTexture_mgt1o")
+texture_hover = SubResource("AtlasTexture_7vxbx")
+texture_disabled = SubResource("AtlasTexture_kxrrf")
+
+[node name="GrenadeM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/GrenadeB" unique_id=26268185]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponOn"
+
+[node name="GrenadeL" type="Label" parent="CanvasLayer/Weapons/GrenadeB" unique_id=68565145]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="RocketsB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=805157337]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 100.0
+offset_top = 16.0
+offset_right = 121.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_ggkjm")
+texture_pressed = SubResource("AtlasTexture_lbn2b")
+texture_hover = SubResource("AtlasTexture_77mkm")
+texture_disabled = SubResource("AtlasTexture_65hcl")
+
+[node name="RocketM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/RocketsB" unique_id=153513268]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+frame = 2
+
+[node name="RocketL" type="Label" parent="CanvasLayer/Weapons/RocketsB" unique_id=1766324821]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="CannonB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=398309841]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 122.0
+offset_top = 16.0
+offset_right = 143.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_biu84")
+texture_pressed = SubResource("AtlasTexture_0016i")
+texture_hover = SubResource("AtlasTexture_pxabe")
+texture_disabled = SubResource("AtlasTexture_hpbom")
+
+[node name="CannonL" type="Label" parent="CanvasLayer/Weapons/CannonB" unique_id=295416138]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "4"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="CannonM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/CannonB" unique_id=330364614]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+frame = 2
+
+[node name="HomingB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=1542187257]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 144.0
+offset_top = 16.0
+offset_right = 165.0
+offset_bottom = 37.0
+disabled = true
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_uqesx")
+texture_pressed = SubResource("AtlasTexture_8it8o")
+texture_hover = SubResource("AtlasTexture_6kbmx")
+texture_disabled = SubResource("AtlasTexture_w1qr0")
+
+[node name="HomingM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/HomingB" unique_id=654958256]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponTime"
+frame = 3
+
+[node name="HomingL" type="Label" parent="CanvasLayer/Weapons/HomingB" unique_id=1891136249]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "5"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="AirstrikeB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=15059043]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 165.0
+offset_top = 16.0
+offset_right = 186.0
+offset_bottom = 37.0
+disabled = true
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_51kjo")
+texture_pressed = SubResource("AtlasTexture_46l1w")
+texture_hover = SubResource("AtlasTexture_4yuab")
+texture_disabled = SubResource("AtlasTexture_8pble")
+
+[node name="AirstrikeM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/AirstrikeB" unique_id=589749257]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponTime"
+frame = 4
+
+[node name="AirstrikeL" type="Label" parent="CanvasLayer/Weapons/AirstrikeB" unique_id=1131271140]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "6"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="LaserB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=784186451]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 187.0
+offset_top = 16.0
+offset_right = 208.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_54vlb")
+texture_pressed = SubResource("AtlasTexture_wq2ry")
+texture_hover = SubResource("AtlasTexture_vdmfa")
+texture_disabled = SubResource("AtlasTexture_sns1i")
+
+[node name="LaserM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/LaserB" unique_id=1829030326]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+frame = 3
+
+[node name="LaserL" type="Label" parent="CanvasLayer/Weapons/LaserB" unique_id=1913718098]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "7"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="TurretB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=809493338]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 208.0
+offset_top = 16.0
+offset_right = 229.0
+offset_bottom = 37.0
+disabled = true
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_edxgp")
+texture_pressed = SubResource("AtlasTexture_jj2fy")
+texture_hover = SubResource("AtlasTexture_x8r76")
+texture_disabled = SubResource("AtlasTexture_v37lv")
+
+[node name="TurretM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/TurretB" unique_id=340213140]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponOn"
+frame = 1
+
+[node name="TurretL" type="Label" parent="CanvasLayer/Weapons/TurretB" unique_id=2037561619]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "8"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="DirtB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=1692643671]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 229.0
+offset_top = 16.0
+offset_right = 250.0
+offset_bottom = 37.0
+disabled = true
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_bd3j2")
+texture_pressed = SubResource("AtlasTexture_nwnqm")
+texture_hover = SubResource("AtlasTexture_pdpjw")
+texture_disabled = SubResource("AtlasTexture_gbkst")
+
+[node name="DirtM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/DirtB" unique_id=478623066]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+
+[node name="DirtL" type="Label" parent="CanvasLayer/Weapons/DirtB" unique_id=970892425]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "9"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="MinesB" type="TextureButton" parent="CanvasLayer/Weapons" unique_id=66583733]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 251.0
+offset_top = 16.0
+offset_right = 272.0
+offset_bottom = 37.0
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_lubbw")
+texture_pressed = SubResource("AtlasTexture_kva2o")
+texture_hover = SubResource("AtlasTexture_3apl5")
+texture_disabled = SubResource("AtlasTexture_3skfv")
+
+[node name="MineM" type="AnimatedSprite2D" parent="CanvasLayer/Weapons/MinesB" unique_id=74493688]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponAmmo"
+frame = 1
+
+[node name="MinesL" type="Label" parent="CanvasLayer/Weapons/MinesB" unique_id=1381474823]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
