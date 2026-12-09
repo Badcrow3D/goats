@@ -2,14 +2,11 @@ Goats 2 title screen logo, related to icon maybsae, or draw Goats2 terrain with 
 
 + Sound and music
 
-review use of hook sprite sheet
-allow jump off wall on grapple rope not just ground
+check previous change to allow jump off wall on grapple rope not just ground
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
 turret needs more animation, activation light and aiming, explosion frame
 army bunker things, buildings on level
 dirt color use level image pixels
-check rocket self impact
-missile expires after some time and shouldnt
 turret should have activation delay
 camera upgrades for homing and airstrike
 
