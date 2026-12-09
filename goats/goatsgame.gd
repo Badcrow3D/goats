@@ -2813,8 +2813,6 @@ func _update_weapon_label() -> void:
 	var label_text := ""
 	if is_instance_valid(active_goat) and _is_weapon_available(active_goat.mode):
 		match active_goat.mode:
-			Goat.Mode.GRENADE:
-				label_text = str(grenade_fuse_seconds)
 			Goat.Mode.AIRSTRIKE, Goat.Mode.MINES:
 				if not selecting_target and _can_use_ground_controls() and _shot_simulation_finished():
 					label_text = "v"

@@ -1,7 +1,8 @@
-Goats 2 title screen logo, related to icon maybsae, or draw Goats2 terrain with grass etc
+Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with grass etc
 
 + Sound and music
 
+put the grenade fuse number next to active weapon text
 check previous change to allow jump off wall on grapple rope not just ground
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
 turret needs more animation, activation light and aiming, explosion frame
@@ -23,9 +24,10 @@ when console open pause and show message
 + targets and goals objects
 + flag or wind speed meter, in addition to leaves
 
-address goat out of arena, shots out of arena
+check address goat out of arena
 turn, team and goat announcement, countdown timer, turn ready countdown
 
+font minus 1 pixel Tu (T and u) pair
 status numbers, -yellow damage, +green healing, -purple poison
 delay damage indicators until end of turn, focus one goat at a time and subtract health
 fly damage numbers up when taking damage
@@ -56,7 +58,7 @@ Edit team: team name, 12 goat names, save, cancel, back
 
 ------------------------------------
 
-Walk Shift, Cycle Q, Grapple E, 
+Walk Q, Cycle Shift, Grapple E, 
 1 Missile 2 Grenade 3 Rockets 4 Cannon 5 Laser 6 Homing 7 Airstrike
 8 Turret 9 Dirt 0 Mines
 QE ACDGHLMRTW
