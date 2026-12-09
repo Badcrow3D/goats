@@ -6,6 +6,7 @@ const AIRSTRIKE_OFFSETS := [-30.0, -10.0, 10.0, 30.0]
 const AIRSTRIKE_DURATION := 0.5
 const Goat := preload("res://goats/goat.gd")
 const MODE_SELECTION_ACTIONS := {
+	&"select_goat_mode": Goat.Mode.GOAT_ONLY,
 	&"select_grapple": Goat.Mode.GRAPPLE,
 	&"select_missile": Goat.Mode.LAUNCHER,
 	&"select_grenade": Goat.Mode.GRENADE,
@@ -18,6 +19,22 @@ const MODE_SELECTION_ACTIONS := {
 	&"select_dirt": Goat.Mode.DIRT,
 	&"select_mines": Goat.Mode.MINES,
 }
+const WEAPON_METERS: Dictionary[Goat.Mode, NodePath] = {
+	Goat.Mode.GOAT_ONLY: ^"GoatB/GoatM",
+	Goat.Mode.GRAPPLE: ^"GrappleB/GrappleM",
+	Goat.Mode.LAUNCHER: ^"MissileB/MissileM",
+	Goat.Mode.GRENADE: ^"GrenadeB/GrenadeM",
+	Goat.Mode.ROCKETS: ^"RocketsB/RocketM",
+	Goat.Mode.CANNON: ^"CannonB/CannonM",
+	Goat.Mode.HOMING: ^"HomingB/HomingM",
+	Goat.Mode.AIRSTRIKE: ^"AirstrikeB/AirstrikeM",
+	Goat.Mode.LASER: ^"LaserB/LaserM",
+	Goat.Mode.TURRET: ^"TurretB/TurretM",
+	Goat.Mode.DIRT: ^"DirtB/DirtM",
+	Goat.Mode.MINES: ^"MinesB/MineM",
+}
+const SELECTED_WEAPON_LABEL_COLOR := Color("#ff3f51")
+const DISABLED_WEAPON_LABEL_COLOR := Color("#808080")
 const GOAT_SCENE := preload("res://goats/goat.tscn")
 const GoatHurtbox := preload("res://goats/goat_hurtbox.gd")
 const LevelItem := preload("res://goats/level_item.gd")
@@ -120,6 +137,27 @@ class Team:
 		color = team_color
 
 
+class WeaponStartingState:
+	enum Kind { UNLIMITED, OFF, DELAYED, LIMITED, DISABLED }
+
+	var kind: Kind
+	var ammo: int
+	var turns_remaining: int
+
+	func _init(state_kind: Kind, starting_ammo: int = 0, wait_turns: int = 0) -> void:
+		kind = state_kind
+		ammo = clampi(starting_ammo, 0, 6)
+		turns_remaining = clampi(wait_turns, 0, 8) if kind == Kind.DELAYED else 0
+		if kind == Kind.DELAYED and turns_remaining == 0:
+			kind = Kind.LIMITED
+			ammo = 1
+		if kind == Kind.LIMITED and ammo == 0:
+			kind = Kind.DISABLED
+
+	func is_available() -> bool:
+		return kind == Kind.UNLIMITED or kind == Kind.LIMITED
+
+
 class MatchSetup:
 	var filename: String
 	var image: Image
@@ -127,6 +165,22 @@ class MatchSetup:
 	var rosters: Dictionary[int, Dictionary]
 	var positions: Array[Vector2]
 	var colors: PackedStringArray
+	var weapon_starting_states := default_weapon_starting_states()
+
+	static func default_weapon_starting_states() -> Dictionary[Goat.Mode, WeaponStartingState]:
+		return {
+			Goat.Mode.GRAPPLE: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 3),
+			Goat.Mode.LAUNCHER: WeaponStartingState.new(WeaponStartingState.Kind.UNLIMITED),
+			Goat.Mode.GRENADE: WeaponStartingState.new(WeaponStartingState.Kind.UNLIMITED),
+			Goat.Mode.ROCKETS: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 2),
+			Goat.Mode.CANNON: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 2),
+			Goat.Mode.HOMING: WeaponStartingState.new(WeaponStartingState.Kind.DELAYED, 0, 3),
+			Goat.Mode.AIRSTRIKE: WeaponStartingState.new(WeaponStartingState.Kind.DELAYED, 0, 4),
+			Goat.Mode.LASER: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 3),
+			Goat.Mode.TURRET: WeaponStartingState.new(WeaponStartingState.Kind.OFF),
+			Goat.Mode.DIRT: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 1),
+			Goat.Mode.MINES: WeaponStartingState.new(WeaponStartingState.Kind.LIMITED, 1),
+		}
 
 
 const WALK_HOLD_MSEC := 80
@@ -183,6 +237,12 @@ const TUNING_FLOORS := {
 @onready var background: TextureRect = $Sky/Background
 @onready var offscreen_arrow: Sprite2D = $GoatIndicator/Arrow
 @onready var weapon_label: Label = $GoatIndicator/WeaponLabel
+@onready var weapons_panel: Control = $WeaponsCanvas/Weapons
+@onready var current_weapon_label: Label = $WeaponsCanvas/Weapons/CurrentWeapon
+
+var weapon_states: Dictionary[Goat.Mode, WeaponStartingState] = {}
+var weapon_buttons: Dictionary[Goat.Mode, TextureButton] = {}
+var weapon_button_labels: Dictionary[Goat.Mode, Label] = {}
 @onready var zoom_pixelation: ColorRect = $ZoomEffect/Pixelation
 @onready var zoom_material: ShaderMaterial = zoom_pixelation.material
 @onready var camera_zoom_level := arena_camera.zoom.x
@@ -226,6 +286,8 @@ var pending_goat_respawns: Array[Goat] = []
 var active_goat_to_respawn: Goat
 var mouse_unlocked := true
 var pointer_press_position := Vector2.INF
+var pointer_pressed_goat: Goat
+var pointer_pressed_sprite_goat: Goat
 var camera_dragging := false
 var dragged_goat: Goat
 var goat_drag_offset := Vector2.ZERO
@@ -285,6 +347,9 @@ var frame_advance_playing := false
 func _ready() -> void:
 	_match_setup = _next_match
 	_next_match = null
+	var starting_states := MatchSetup.default_weapon_starting_states() if _match_setup == null \
+			else _match_setup.weapon_starting_states
+	_setup_weapon_panel(starting_states)
 	_load_tuning()
 	if _match_setup != null:
 		level_filename = _match_setup.filename
@@ -297,6 +362,10 @@ func _ready() -> void:
 			goats.append(child)
 	active_goat = goats[0]
 	$Nameplates.active_goat = active_goat
+	$Nameplates.weapons_panel = weapons_panel
+	if not _is_weapon_available(active_goat.mode):
+		active_goat.mode = Goat.Mode.GOAT_ONLY
+	_update_weapon_selection()
 	if _match_setup != null:
 		active_goat.status = Goat.Status.ACTIVE
 	goat_body = active_goat.bitmap_body_rect()
@@ -339,7 +408,7 @@ func _ready() -> void:
 	arena_camera.add_child(camera_controls)
 	get_tree().physics_frame.connect(_advance_paused_simulation)
 	get_tree().process_frame.connect(_process_frame_step)
-	get_window().focus_exited.connect(_release_dragged_goat)
+	get_window().focus_exited.connect(_reset_pointer_gesture)
 	get_window().focus_exited.connect(_release_frame_advance)
 	_update_mouse_mode()
 	get_viewport().size_changed.connect(func() -> void:
@@ -1265,6 +1334,7 @@ func _switch_active_goat(next_goat: Goat) -> void:
 			active_goat.status = Goat.Status.ALIVE
 	active_goat = next_goat
 	$Nameplates.active_goat = active_goat
+	_update_weapon_selection()
 	if active_goat == null:
 		_cancel_goat_camera_transition()
 		camera_follows_goat = false
@@ -1333,14 +1403,15 @@ func _on_goat_mode_changed(target: Goat) -> void:
 	if not _mode_allows_jump():
 		_cancel_jump()
 	_update_charge_meters()
+	_update_weapon_selection()
 
 
 func _input(event: InputEvent) -> void:
-	if (grapple_attached or hook_flying) and not console.visible and not match_camera_intro \
-			and event.is_action_pressed(&"select_grapple"):
-		_disconnect_grapple()
-		get_viewport().set_input_as_handled()
-		return
+	for action: StringName in MODE_SELECTION_ACTIONS:
+		if event.is_action_pressed(action):
+			_select_equipment(MODE_SELECTION_ACTIONS[action])
+			get_viewport().set_input_as_handled()
+			return
 	if active_goat != null and not _can_use_ground_controls():
 		return
 	if event.is_action(&"reload_level"):
@@ -1365,29 +1436,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if active_goat == null:
 		return
-	if event.is_action_pressed(&"select_goat_mode"):
-		if not grapple_attached and not hook_flying:
-			active_goat.toggle_goat_mode()
-		get_viewport().set_input_as_handled()
-		return
 	if event.is_action_pressed(&"cycle_mode"):
 		if not grapple_attached and not hook_flying:
-			active_goat.mode = ((active_goat.mode + 1) % Goat.Mode.size()) as Goat.Mode
+			for step in range(1, Goat.Mode.size()):
+				var mode := ((active_goat.mode + step) % Goat.Mode.size()) as Goat.Mode
+				if _is_weapon_available(mode):
+					active_goat.mode = mode
+					break
 		get_viewport().set_input_as_handled()
 		return
-	for action: StringName in MODE_SELECTION_ACTIONS:
-		if event.is_action_pressed(action):
-			if not grapple_attached and not hook_flying:
-				if action == &"select_grenade" and active_goat.mode == Goat.Mode.GRENADE:
-					grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
-							Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
-				if active_goat.mode == MODE_SELECTION_ACTIONS[action] and action in [&"select_homing", &"select_airstrike"]:
-					_clear_target()
-					is_charging_shot = false
-					shot_released = false
-				active_goat.mode = MODE_SELECTION_ACTIONS[action]
-			get_viewport().set_input_as_handled()
-			return
 	var walk_left := event.is_action_pressed(&"walk_left")
 	if not selecting_target and (walk_left or event.is_action_pressed(&"walk_right")) \
 			and rocket_burst == null and not grapple_attached and _can_control_movement() and not is_charging_jump:
@@ -1397,6 +1454,34 @@ func _input(event: InputEvent) -> void:
 		else:
 			walk_start_msec = 0
 		facing = direction
+
+
+func _select_equipment(mode: Goat.Mode) -> void:
+	if active_goat == null or console.visible or match_camera_intro or not _is_weapon_available(mode):
+		return
+	if grapple_attached or hook_flying:
+		if mode == Goat.Mode.GRAPPLE:
+			_disconnect_grapple()
+		elif mode == Goat.Mode.GOAT_ONLY and not _is_weapon_available(Goat.Mode.GRAPPLE):
+			# Goat Only can release the final hook after its weapon button is disabled.
+			active_goat.mode = Goat.Mode.GOAT_ONLY
+		return
+	if not _can_use_ground_controls():
+		return
+	if mode == Goat.Mode.GOAT_ONLY:
+		if active_goat.mode != Goat.Mode.GOAT_ONLY or _is_weapon_available(active_goat.last_weapon_mode):
+			active_goat.toggle_goat_mode()
+		return
+	if mode == active_goat.mode:
+		match mode:
+			Goat.Mode.GRENADE:
+				grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
+						Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
+			Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE:
+				_clear_target()
+				is_charging_shot = false
+				shot_released = false
+	active_goat.mode = mode
 
 
 func _handle_camera_input(event: InputEvent) -> void:
@@ -1442,6 +1527,7 @@ func _handle_camera_input(event: InputEvent) -> void:
 			or (grapple_attached and event.is_action(&"charge_jump"))
 			or ((grapple_attached or hook_flying) and (
 				event.is_action(&"select_grapple")
+				or event.is_action(&"select_goat_mode")
 				or event.is_action(&"camera_zoom_in")
 				or event.is_action(&"camera_zoom_out")
 			))
@@ -1465,7 +1551,9 @@ func _handle_camera_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if mouse_unlocked:
-		_handle_unlocked_pointer(event)
+		if pointer_press_position.is_finite() or (event.is_action_pressed(&"arena_pointer")
+				and not _pointer_over_weapon_button(_pointer_position(event))):
+			_handle_unlocked_pointer(event)
 		return
 	if event is InputEventMouseMotion and event.relative != Vector2.ZERO:
 		_note_manual_camera_control()
@@ -1541,29 +1629,26 @@ func _pointer_position(event: InputEvent) -> Vector2:
 
 func _handle_unlocked_pointer(event: InputEvent) -> void:
 	if event.is_action_pressed(&"arena_pointer"):
-		if dragged_goat == null and not pointer_press_position.is_finite():
-			var pointer := _pointer_position(event)
-			if not get_tree().paused and $Nameplates.goat_at_screen_point(pointer) == null:
-				var target := _goat_sprite_at_pointer(pointer)
-				if target != null:
-					_grab_goat(target, pointer)
-			if dragged_goat == null:
-				pointer_press_position = pointer
-				camera_dragging = false
+		if not pointer_press_position.is_finite():
+			pointer_press_position = _pointer_position(event)
+			if not get_tree().paused:
+				# Keep the target from the press even if the nameplate moves before release.
+				pointer_pressed_goat = $Nameplates.goat_at_screen_point(pointer_press_position)
+				pointer_pressed_sprite_goat = _goat_sprite_at_pointer(pointer_press_position)
+				if pointer_pressed_goat == null:
+					pointer_pressed_goat = pointer_pressed_sprite_goat
 		get_viewport().set_input_as_handled()
 	elif event.is_action_released(&"arena_pointer"):
 		if not Input.is_action_pressed(&"arena_pointer"):
 			var pointer := _pointer_position(event)
 			if dragged_goat != null:
 				_move_dragged_goat(pointer)
-				_release_dragged_goat()
-			elif click_to_select_goat and pointer_press_position.is_finite() and not camera_dragging \
-					and pointer.distance_to(pointer_press_position) < CAMERA_DRAG_THRESHOLD and not get_tree().paused:
-				var target: Goat = $Nameplates.goat_at_screen_point(pointer)
-				if target != null and target != active_goat:
-					_switch_active_goat(target)
-			pointer_press_position = Vector2.INF
-			camera_dragging = false
+			elif click_to_select_goat and not camera_dragging and not get_tree().paused \
+					and is_instance_valid(pointer_pressed_goat) and pointer_pressed_goat.status != Goat.Status.DEAD \
+					and pointer_pressed_goat != active_goat \
+					and pointer.distance_to(pointer_press_position) < CAMERA_DRAG_THRESHOLD:
+				_switch_active_goat(pointer_pressed_goat)
+			_reset_pointer_gesture()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and dragged_goat != null:
 		_move_dragged_goat(event.position)
@@ -1572,12 +1657,26 @@ func _handle_unlocked_pointer(event: InputEvent) -> void:
 			and Input.is_action_pressed(&"arena_pointer"):
 		var motion: Vector2 = event.relative if camera_dragging else event.position - pointer_press_position
 		if camera_dragging or motion.length() >= CAMERA_DRAG_THRESHOLD:
+			if is_instance_valid(pointer_pressed_sprite_goat) \
+					and pointer_pressed_sprite_goat.status != Goat.Status.DEAD and not get_tree().paused:
+				_grab_goat(pointer_pressed_sprite_goat, pointer_press_position)
+				_move_dragged_goat(event.position)
+				get_viewport().set_input_as_handled()
+				return
 			camera_dragging = true
 			if motion != Vector2.ZERO:
 				_note_manual_camera_control()
 				camera_target -= motion / arena_camera.zoom
 				_clamp_camera_position()
 		get_viewport().set_input_as_handled()
+
+
+func _reset_pointer_gesture() -> void:
+	_release_dragged_goat()
+	pointer_press_position = Vector2.INF
+	pointer_pressed_goat = null
+	pointer_pressed_sprite_goat = null
+	camera_dragging = false
 
 
 func _goat_sprite_at_pointer(point: Vector2) -> Goat:
@@ -1702,6 +1801,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not _can_use_ground_controls():
+		return
+	if event.is_action(&"charge_weapon") and not _is_weapon_available(active_goat.mode):
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action(&"charge_weapon") and active_goat.mode in [Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE] and (selecting_target or target_marker == null):
 		if event.is_action_pressed(&"charge_weapon") and _shot_simulation_finished():
@@ -1993,6 +2095,7 @@ func _fire_grapple(direction: Vector2, power: float) -> void:
 	grapple_end_pixel = grapple_start_pixel
 	grapple_line.show()
 	grapple_line.queue_redraw()
+	_consume_weapon_ammo(Goat.Mode.GRAPPLE)
 
 
 func _hook_angle_column(direction: Vector2) -> int:
@@ -2225,9 +2328,7 @@ func _set_zoom_block_size(block_size: float) -> void:
 
 
 func _update_mouse_mode(show_console_cursor: bool = true) -> void:
-	_release_dragged_goat()
-	pointer_press_position = Vector2.INF
-	camera_dragging = false
+	_reset_pointer_gesture()
 	var cursor_visible := mouse_unlocked or (show_console_cursor and console.visible)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if cursor_visible else Input.MOUSE_MODE_CAPTURED
 
@@ -2304,7 +2405,7 @@ func _apply_camera_shake(progress: float) -> void:
 
 
 func _update_shot_charge(delta: float) -> void:
-	if not _can_use_ground_controls() or not _shot_simulation_finished():
+	if not _can_use_ground_controls() or not _is_weapon_available(active_goat.mode) or not _shot_simulation_finished():
 		is_charging_shot = false
 		shot_released = false
 		return
@@ -2347,6 +2448,7 @@ func _fire_turret() -> void:
 	var sprite_bounds := carried_turret.get_rect()
 	var base_center := carried_turret.to_global(Vector2(sprite_bounds.get_center().x, sprite_bounds.end.y))
 	_spawn_trail_smoke(to_local(base_center), 0, 0.0)
+	_consume_weapon_ammo(Goat.Mode.TURRET)
 
 
 func _fire_dirt(direction: Vector2, power: float) -> void:
@@ -2376,6 +2478,7 @@ func _fire_dirt(direction: Vector2, power: float) -> void:
 		origin = muzzle_base.move_toward(muzzle_tip, maxf(0.0, muzzle_motion.length() * hit_fraction - 0.01))
 	_add_dirt_drop(dirt, origin, direction * Projectile.DEFAULT_SPEED * power)
 	_spawn_trail_smoke(to_local(active_goat.dirt_smoke_position()), 1, 0.0)
+	_consume_weapon_ammo(Goat.Mode.DIRT)
 
 
 func _segment_box_entry(origin: Vector2, motion: Vector2, bounds: Rect2) -> float:
@@ -2406,6 +2509,7 @@ func _fire_mine_burst() -> void:
 	)
 	mine_burst.finished.connect(func() -> void: mine_burst = null)
 	_launch_mine(shooter, 1.0)
+	_consume_weapon_ammo(Goat.Mode.MINES)
 
 
 func _launch_mine(shooter: Goat, range_multiplier: float) -> void:
@@ -2435,6 +2539,7 @@ func _fire_rocket_burst() -> void:
 		rocket_burst.tween_callback(_launch_rocket.bind(origins[index], direction, shooter))
 	rocket_burst.finished.connect(_finish_rocket_burst)
 	_launch_rocket(origins[0], direction, shooter)
+	_consume_weapon_ammo(Goat.Mode.ROCKETS)
 
 
 func _interrupt_rocket_burst(target: Goat) -> void:
@@ -2480,6 +2585,7 @@ func _fire_airstrike(target_x: float) -> void:
 		else:
 			burst.tween_interval(AIRSTRIKE_DURATION / (AIRSTRIKE_OFFSETS.size() - 1))
 			burst.tween_callback(_drop_airstrike.bind(spawn_x, facing_sign))
+	_consume_weapon_ammo(Goat.Mode.AIRSTRIKE)
 
 
 func _drop_airstrike(spawn_x: float, facing_sign: float) -> void:
@@ -2500,6 +2606,7 @@ func _fire_cannon() -> void:
 	active_projectile = _launch_cannon_shot(
 		CANNON, active_goat.muzzle_tip_position(), active_goat.aim_direction(), active_goat.get_hurtbox()
 	)
+	_consume_weapon_ammo(Goat.Mode.CANNON)
 
 
 func _fire_turret_bullet(origin: Vector2, direction: Vector2, turret: Turret) -> void:
@@ -2560,6 +2667,7 @@ func _fire_laser() -> void:
 	_trace_laser()
 	laser_line.show()
 	laser_line.queue_redraw()
+	_consume_weapon_ammo(Goat.Mode.LASER)
 
 
 func _step_laser(delta: float) -> void:
@@ -2601,9 +2709,98 @@ func _check_crow_perch() -> void:
 		crow.check_perch_after_blast(terrain)
 
 
+func _setup_weapon_panel(states: Dictionary[Goat.Mode, WeaponStartingState]) -> void:
+	for mode in WEAPON_METERS:
+		var meter := weapons_panel.get_node(WEAPON_METERS[mode]) as AnimatedSprite2D
+		var button := meter.get_parent() as TextureButton
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_on_weapon_button_pressed.bind(mode))
+		weapon_buttons[mode] = button
+		weapon_button_labels[mode] = button.find_children("*", "Label", false)[0] as Label
+		if mode != Goat.Mode.GOAT_ONLY:
+			var state := states[mode]
+			weapon_states[mode] = WeaponStartingState.new(state.kind, state.ammo, state.turns_remaining)
+			_update_weapon_meter(mode)
+
+
+func _on_weapon_button_pressed(mode: Goat.Mode) -> void:
+	_select_equipment(mode)
+	# The button toggles itself even when the command leaves the selection unchanged.
+	_update_weapon_selection()
+
+
+func _pointer_over_weapon_button(point: Vector2) -> bool:
+	for button: TextureButton in weapon_buttons.values():
+		var local_point := button.get_global_transform_with_canvas().affine_inverse() * point
+		if button.is_visible_in_tree() and Rect2(Vector2.ZERO, button.size).has_point(local_point):
+			return true
+	return false
+
+
+func _is_weapon_available(mode: Goat.Mode) -> bool:
+	return mode == Goat.Mode.GOAT_ONLY or weapon_states[mode].is_available()
+
+
+func _update_weapon_selection() -> void:
+	current_weapon_label.text = ""
+	for mode in weapon_buttons:
+		var button := weapon_buttons[mode]
+		var label := weapon_button_labels[mode]
+		var selected := active_goat != null and active_goat.mode == mode
+		button.disabled = not _is_weapon_available(mode)
+		button.set_pressed_no_signal(selected and not button.disabled)
+		if button.disabled:
+			label.add_theme_color_override(&"font_color", DISABLED_WEAPON_LABEL_COLOR)
+		elif selected:
+			label.add_theme_color_override(&"font_color", SELECTED_WEAPON_LABEL_COLOR)
+		else:
+			label.remove_theme_color_override(&"font_color")
+		if selected and mode != Goat.Mode.GOAT_ONLY:
+			current_weapon_label.text = button.name.trim_suffix("B")
+
+
+func _update_weapon_meter(mode: Goat.Mode) -> void:
+	var meter := weapons_panel.get_node(WEAPON_METERS[mode]) as AnimatedSprite2D
+	var state := weapon_states[mode]
+	match state.kind:
+		WeaponStartingState.Kind.UNLIMITED, WeaponStartingState.Kind.OFF:
+			meter.animation = &"WeaponOn"
+			meter.frame = int(state.kind == WeaponStartingState.Kind.OFF)
+		WeaponStartingState.Kind.DELAYED:
+			meter.animation = &"WeaponTime"
+			meter.frame = state.turns_remaining
+		WeaponStartingState.Kind.LIMITED, WeaponStartingState.Kind.DISABLED:
+			meter.animation = &"WeaponAmmo"
+			meter.frame = state.ammo if state.kind == WeaponStartingState.Kind.LIMITED else 0
+
+
+func _consume_weapon_ammo(mode: Goat.Mode) -> void:
+	var state := weapon_states[mode]
+	if state.kind != WeaponStartingState.Kind.LIMITED:
+		return
+	state.ammo -= 1
+	if state.ammo == 0:
+		state.kind = WeaponStartingState.Kind.DISABLED
+	_update_weapon_meter(mode)
+	_update_weapon_selection()
+
+
+func advance_weapon_turn() -> void:
+	for mode in weapon_states:
+		var state := weapon_states[mode]
+		if state.kind != WeaponStartingState.Kind.DELAYED:
+			continue
+		state.turns_remaining -= 1
+		if state.turns_remaining == 0:
+			state.kind = WeaponStartingState.Kind.LIMITED
+			state.ammo = 1
+		_update_weapon_meter(mode)
+	_update_weapon_selection()
+
+
 func _update_weapon_label() -> void:
 	var label_text := ""
-	if is_instance_valid(active_goat):
+	if is_instance_valid(active_goat) and _is_weapon_available(active_goat.mode):
 		match active_goat.mode:
 			Goat.Mode.GRENADE:
 				label_text = str(grenade_fuse_seconds)
@@ -2662,6 +2859,7 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 	elif projectile is Missile:
 		projectile.wind_acceleration = (float(wind_speed) / wind_max) * wind_scale
 		projectile.trail_sampled.connect(_spawn_trail_smoke)
+	_consume_weapon_ammo(active_goat.mode)
 	return projectile
 
 

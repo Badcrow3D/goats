@@ -107,6 +107,9 @@ var _idle_rows_remaining := 0
 			_apply_mode_layers()
 @export var status := Status.ALIVE
 var _last_weapon_mode := Mode.LAUNCHER
+var last_weapon_mode: Mode:
+	get:
+		return _last_weapon_mode
 
 @export var mode := Mode.LAUNCHER:
 	set(value):

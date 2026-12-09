@@ -10,7 +10,6 @@
 [ext_resource type="Script" uid="uid://5yw13ir3ocjy" path="res://view/terrain_view.gd" id="13_terrain"]
 [ext_resource type="Texture2D" uid="uid://dh31vgjaqwpx6" path="res://sprites/weapons.png" id="16_2ns0n"]
 [ext_resource type="PackedScene" uid="uid://8cps383vrqb8" path="res://goats/goat.tscn" id="16_goat"]
-[ext_resource type="PackedScene" uid="uid://y0sofjs7swm6" path="res://goats/nameplate.tscn" id="16_jbfis"]
 [ext_resource type="Texture2D" uid="uid://n36q3xagmbar" path="res://sprites/meters.png" id="17_wds1l"]
 [ext_resource type="Shader" uid="uid://csogdddq5xcnx" path="res://goats/zoom_pixelation.gdshader" id="17_zoom_pixelation"]
 [ext_resource type="Texture2D" uid="uid://cib86inmjlc13" path="res://sprites/arrow.png" id="18_offscreen_arrow"]
@@ -574,26 +573,28 @@ follow_viewport_enabled = true
 [node name="ArenaCamera" type="Camera2D" parent="." unique_id=845076425]
 position = Vector2(1516, 1174)
 
-[node name="WeaponsCanvas" type="CanvasLayer" parent="ArenaCamera" unique_id=592806339]
+[node name="WeaponsCanvas" type="CanvasLayer" parent="." unique_id=592806339]
+layer = 7
 
-[node name="Weapons" type="Control" parent="ArenaCamera/WeaponsCanvas" unique_id=133848525]
+[node name="Weapons" type="Control" parent="WeaponsCanvas" unique_id=133848525]
 texture_filter = 3
 layout_mode = 3
-anchors_preset = 0
-offset_left = 1265.0
-offset_top = 1539.0
-offset_right = 1559.5
-offset_bottom = 1599.5
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -147.25
+offset_top = -96.5
+offset_right = 147.25
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
 scale = Vector2(2, 2)
+pivot_offset = Vector2(147.25, 60.5)
+mouse_filter = 2
 
-[node name="Nameplate" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1053319635 instance=ExtResource("16_jbfis")]
-layout_mode = 0
-offset_left = 105.5
-offset_top = -30.0
-offset_right = 165.5
-offset_bottom = -11.0
-
-[node name="CurrentWeapon" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1850801479]
+[node name="CurrentWeapon" type="Label" parent="WeaponsCanvas/Weapons" unique_id=1850801479]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -608,12 +609,11 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("6_fuse_font")
 theme_override_font_sizes/font_size = 10
-text = "Missile"
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="GoatB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=5353717]
+[node name="GoatB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=5353717]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -627,16 +627,16 @@ texture_pressed = SubResource("AtlasTexture_ivkf2")
 texture_hover = SubResource("AtlasTexture_tn0fl")
 texture_disabled = SubResource("AtlasTexture_l6mrl")
 
-[node name="GoatL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/GoatB" unique_id=1703845418]
+[node name="GoatL" type="Label" parent="WeaponsCanvas/Weapons/GoatB" unique_id=1703845418]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
 anchor_left = 0.5
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -6.5
+offset_left = -16.0
 offset_top = -8.0
-offset_right = 7.5
+offset_right = 16.0
 offset_bottom = -19.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -647,14 +647,14 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="GoatM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/GoatB" unique_id=1818034670]
+[node name="GoatM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/GoatB" unique_id=1818034670]
 texture_filter = 1
 position = Vector2(10, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponOn"
 frame = 1
 
-[node name="GrappleB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1598434448]
+[node name="GrappleB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=1598434448]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -668,7 +668,7 @@ texture_pressed = SubResource("AtlasTexture_mydec")
 texture_hover = SubResource("AtlasTexture_a5j11")
 texture_disabled = SubResource("AtlasTexture_5tyvt")
 
-[node name="GrappleL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/GrappleB" unique_id=579389602]
+[node name="GrappleL" type="Label" parent="WeaponsCanvas/Weapons/GrappleB" unique_id=579389602]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -688,14 +688,14 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="GrappleM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/GrappleB" unique_id=1492945273]
+[node name="GrappleM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/GrappleB" unique_id=1492945273]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
 frame = 3
 
-[node name="MissileB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1636165042]
+[node name="MissileB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=1636165042]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -710,7 +710,7 @@ texture_pressed = SubResource("AtlasTexture_wds1l")
 texture_hover = SubResource("AtlasTexture_jbfis")
 texture_disabled = SubResource("AtlasTexture_1qpne")
 
-[node name="MissileL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/MissileB" unique_id=736779012]
+[node name="MissileL" type="Label" parent="WeaponsCanvas/Weapons/MissileB" unique_id=736779012]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -731,13 +731,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="MissileM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/MissileB" unique_id=1498936292]
+[node name="MissileM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/MissileB" unique_id=1498936292]
 texture_filter = 1
 position = Vector2(10, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponOn"
 
-[node name="GrenadeB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=636940643]
+[node name="GrenadeB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=636940643]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -751,13 +751,13 @@ texture_pressed = SubResource("AtlasTexture_mgt1o")
 texture_hover = SubResource("AtlasTexture_7vxbx")
 texture_disabled = SubResource("AtlasTexture_kxrrf")
 
-[node name="GrenadeM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/GrenadeB" unique_id=26268185]
+[node name="GrenadeM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/GrenadeB" unique_id=26268185]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponOn"
 
-[node name="GrenadeL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/GrenadeB" unique_id=68565145]
+[node name="GrenadeL" type="Label" parent="WeaponsCanvas/Weapons/GrenadeB" unique_id=68565145]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -777,7 +777,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="RocketsB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=805157337]
+[node name="RocketsB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=805157337]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -791,14 +791,14 @@ texture_pressed = SubResource("AtlasTexture_lbn2b")
 texture_hover = SubResource("AtlasTexture_77mkm")
 texture_disabled = SubResource("AtlasTexture_65hcl")
 
-[node name="RocketM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/RocketsB" unique_id=153513268]
+[node name="RocketM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/RocketsB" unique_id=153513268]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
 frame = 2
 
-[node name="RocketL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/RocketsB" unique_id=1766324821]
+[node name="RocketL" type="Label" parent="WeaponsCanvas/Weapons/RocketsB" unique_id=1766324821]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -818,7 +818,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="CannonB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=398309841]
+[node name="CannonB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=398309841]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -832,7 +832,7 @@ texture_pressed = SubResource("AtlasTexture_0016i")
 texture_hover = SubResource("AtlasTexture_pxabe")
 texture_disabled = SubResource("AtlasTexture_hpbom")
 
-[node name="CannonL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/CannonB" unique_id=295416138]
+[node name="CannonL" type="Label" parent="WeaponsCanvas/Weapons/CannonB" unique_id=295416138]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -852,14 +852,14 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="CannonM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/CannonB" unique_id=330364614]
+[node name="CannonM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/CannonB" unique_id=330364614]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
 frame = 2
 
-[node name="HomingB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1542187257]
+[node name="HomingB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=1542187257]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -874,57 +874,14 @@ texture_pressed = SubResource("AtlasTexture_8it8o")
 texture_hover = SubResource("AtlasTexture_6kbmx")
 texture_disabled = SubResource("AtlasTexture_w1qr0")
 
-[node name="HomingM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/HomingB" unique_id=654958256]
+[node name="HomingM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/HomingB" unique_id=654958256]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponTime"
 frame = 3
 
-[node name="HomingL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/HomingB" unique_id=1891136249]
-texture_filter = 1
-layout_mode = 1
-anchors_preset = 13
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -8.5
-offset_top = -10.0
-offset_right = 8.5
-offset_bottom = -21.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
-theme_override_fonts/font = ExtResource("6_fuse_font")
-theme_override_font_sizes/font_size = 10
-text = "5"
-horizontal_alignment = 1
-vertical_alignment = 1
-clip_text = true
-
-[node name="AirstrikeB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=15059043]
-texture_filter = 1
-custom_maximum_size = Vector2(21, 21)
-layout_mode = 0
-offset_left = 165.0
-offset_top = 16.0
-offset_right = 186.0
-offset_bottom = 37.0
-disabled = true
-toggle_mode = true
-texture_normal = SubResource("AtlasTexture_51kjo")
-texture_pressed = SubResource("AtlasTexture_46l1w")
-texture_hover = SubResource("AtlasTexture_4yuab")
-texture_disabled = SubResource("AtlasTexture_8pble")
-
-[node name="AirstrikeM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/AirstrikeB" unique_id=589749257]
-texture_filter = 1
-position = Vector2(11, 32)
-sprite_frames = SubResource("SpriteFrames_4hbsm")
-animation = &"WeaponTime"
-frame = 4
-
-[node name="AirstrikeL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/AirstrikeB" unique_id=1131271140]
+[node name="HomingL" type="Label" parent="WeaponsCanvas/Weapons/HomingB" unique_id=1891136249]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -945,7 +902,50 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="LaserB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=784186451]
+[node name="AirstrikeB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=15059043]
+texture_filter = 1
+custom_maximum_size = Vector2(21, 21)
+layout_mode = 0
+offset_left = 165.0
+offset_top = 16.0
+offset_right = 186.0
+offset_bottom = 37.0
+disabled = true
+toggle_mode = true
+texture_normal = SubResource("AtlasTexture_51kjo")
+texture_pressed = SubResource("AtlasTexture_46l1w")
+texture_hover = SubResource("AtlasTexture_4yuab")
+texture_disabled = SubResource("AtlasTexture_8pble")
+
+[node name="AirstrikeM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/AirstrikeB" unique_id=589749257]
+texture_filter = 1
+position = Vector2(11, 32)
+sprite_frames = SubResource("SpriteFrames_4hbsm")
+animation = &"WeaponTime"
+frame = 4
+
+[node name="AirstrikeL" type="Label" parent="WeaponsCanvas/Weapons/AirstrikeB" unique_id=1131271140]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.5
+offset_top = -10.0
+offset_right = 8.5
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
+theme_override_fonts/font = ExtResource("6_fuse_font")
+theme_override_font_sizes/font_size = 10
+text = "7"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="LaserB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=784186451]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -959,14 +959,14 @@ texture_pressed = SubResource("AtlasTexture_wq2ry")
 texture_hover = SubResource("AtlasTexture_vdmfa")
 texture_disabled = SubResource("AtlasTexture_sns1i")
 
-[node name="LaserM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/LaserB" unique_id=1829030326]
+[node name="LaserM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/LaserB" unique_id=1829030326]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
 frame = 3
 
-[node name="LaserL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/LaserB" unique_id=1913718098]
+[node name="LaserL" type="Label" parent="WeaponsCanvas/Weapons/LaserB" unique_id=1913718098]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -981,12 +981,12 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("6_fuse_font")
 theme_override_font_sizes/font_size = 10
-text = "7"
+text = "5"
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="TurretB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=809493338]
+[node name="TurretB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=809493338]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -1001,14 +1001,14 @@ texture_pressed = SubResource("AtlasTexture_jj2fy")
 texture_hover = SubResource("AtlasTexture_x8r76")
 texture_disabled = SubResource("AtlasTexture_v37lv")
 
-[node name="TurretM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/TurretB" unique_id=340213140]
+[node name="TurretM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/TurretB" unique_id=340213140]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponOn"
 frame = 1
 
-[node name="TurretL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/TurretB" unique_id=2037561619]
+[node name="TurretL" type="Label" parent="WeaponsCanvas/Weapons/TurretB" unique_id=2037561619]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -1029,7 +1029,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="DirtB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=1692643671]
+[node name="DirtB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=1692643671]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -1044,13 +1044,14 @@ texture_pressed = SubResource("AtlasTexture_nwnqm")
 texture_hover = SubResource("AtlasTexture_pdpjw")
 texture_disabled = SubResource("AtlasTexture_gbkst")
 
-[node name="DirtM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/DirtB" unique_id=478623066]
+[node name="DirtM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/DirtB" unique_id=478623066]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
+frame = 1
 
-[node name="DirtL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/DirtB" unique_id=970892425]
+[node name="DirtL" type="Label" parent="WeaponsCanvas/Weapons/DirtB" unique_id=970892425]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13
@@ -1071,7 +1072,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="MinesB" type="TextureButton" parent="ArenaCamera/WeaponsCanvas/Weapons" unique_id=66583733]
+[node name="MinesB" type="TextureButton" parent="WeaponsCanvas/Weapons" unique_id=66583733]
 texture_filter = 1
 custom_maximum_size = Vector2(21, 21)
 layout_mode = 0
@@ -1085,14 +1086,14 @@ texture_pressed = SubResource("AtlasTexture_kva2o")
 texture_hover = SubResource("AtlasTexture_3apl5")
 texture_disabled = SubResource("AtlasTexture_3skfv")
 
-[node name="MineM" type="AnimatedSprite2D" parent="ArenaCamera/WeaponsCanvas/Weapons/MinesB" unique_id=74493688]
+[node name="MineM" type="AnimatedSprite2D" parent="WeaponsCanvas/Weapons/MinesB" unique_id=74493688]
 texture_filter = 1
 position = Vector2(11, 32)
 sprite_frames = SubResource("SpriteFrames_4hbsm")
 animation = &"WeaponAmmo"
 frame = 1
 
-[node name="MinesL" type="Label" parent="ArenaCamera/WeaponsCanvas/Weapons/MinesB" unique_id=1381474823]
+[node name="MinesL" type="Label" parent="WeaponsCanvas/Weapons/MinesB" unique_id=1381474823]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 13

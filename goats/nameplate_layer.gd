@@ -9,12 +9,13 @@ const ACTIVE_PLATE_BOTTOM_MARGIN := 12.0
 
 var active_goat: Goat
 var show_active_goat_hud := true
+var weapons_panel: Control
 
 var _anchors: Dictionary[Goat, Vector2] = {}
 var _clear_elapsed: Dictionary[Goat, float] = {}
 var _last_rects: Dictionary[Goat, Rect2] = {}
 var _last_view := Rect2()
-var _last_hud_rect := Rect2()
+var _last_reserved_rects: Array[Rect2] = []
 var _plate_scale := MAX_PLATE_SCALE
 
 
@@ -41,6 +42,8 @@ func goat_at_screen_point(point: Vector2) -> Goat:
 		return null
 	var hit: Goat
 	for goat in _anchors:
+		if show_active_goat_hud and goat == active_goat:
+			continue
 		var plate := goat.nameplate
 		if not plate.is_visible_in_tree() or plate.modulate.a == 0.0:
 			continue
@@ -83,11 +86,16 @@ func _process(delta: float) -> void:
 func _layout_plates() -> void:
 	var view := get_viewport().get_visible_rect()
 	var occupied: Array[Rect2] = []
+	var active_plate_bottom := view.end.y - ACTIVE_PLATE_BOTTOM_MARGIN
+	if is_instance_valid(weapons_panel) and weapons_panel.is_visible_in_tree():
+		var panel_rect := weapons_panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, weapons_panel.size)
+		occupied.append(panel_rect.grow(PLATE_GAP))
+		active_plate_bottom = panel_rect.position.y - PLATE_GAP
 	if show_active_goat_hud and is_instance_valid(active_goat) and _anchors.has(active_goat):
 		var plate := active_goat.nameplate
 		var size := plate.size * plate.scale
 		plate.position = Vector2(view.get_center().x - size.x * 0.5,
-				view.end.y - ACTIVE_PLATE_BOTTOM_MARGIN - size.y).round()
+				active_plate_bottom - size.y).round()
 		plate.show()
 		occupied.append(Rect2(plate.position, size).grow(PLATE_GAP))
 	var rects: Dictionary[Goat, Rect2] = {}
@@ -101,12 +109,11 @@ func _layout_plates() -> void:
 			rects[goat] = rect
 		else:
 			goat.nameplate.position = rect.position
-	var hud_rect := occupied[0] if not occupied.is_empty() else Rect2()
-	if rects == _last_rects and view == _last_view and hud_rect == _last_hud_rect:
+	if rects == _last_rects and view == _last_view and occupied == _last_reserved_rects:
 		return
 	_last_rects = rects
 	_last_view = view
-	_last_hud_rect = hud_rect
+	_last_reserved_rects = occupied.duplicate()
 	for goat in rects:
 		var rect := rects[goat]
 		rect.position = _place_plate(rect, view, occupied)
