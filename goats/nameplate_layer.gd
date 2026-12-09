@@ -14,9 +14,8 @@ var weapons_panel: Control
 var _anchors: Dictionary[Goat, Vector2] = {}
 var _clear_elapsed: Dictionary[Goat, float] = {}
 var _last_rects: Dictionary[Goat, Rect2] = {}
-var _last_view := Rect2()
-var _last_reserved_rects: Array[Rect2] = []
 var _plate_scale := MAX_PLATE_SCALE
+var _hud_goat: Goat
 
 
 func track_goat(goat: Goat) -> void:
@@ -54,6 +53,7 @@ func goat_at_screen_point(point: Vector2) -> Goat:
 
 
 func _process(delta: float) -> void:
+	_update_hud_nameplate()
 	if not visible:
 		_clear_elapsed.clear()
 		return
@@ -83,40 +83,42 @@ func _process(delta: float) -> void:
 			_clear_elapsed[goat] = elapsed
 
 
-func _layout_plates() -> void:
+func _update_hud_nameplate() -> void:
+	var next_hud_goat: Goat
+	if visible and show_active_goat_hud and is_instance_valid(active_goat) and _anchors.has(active_goat):
+		next_hud_goat = active_goat
+	if _hud_goat != next_hud_goat:
+		if is_instance_valid(_hud_goat):
+			_hud_goat.nameplate.reparent(self, false)
+		_hud_goat = next_hud_goat
+		if _hud_goat != null:
+			_hud_goat.nameplate.reparent(weapons_panel.get_parent(), false)
+	if _hud_goat == null:
+		return
+
 	var view := get_viewport().get_visible_rect()
-	var occupied: Array[Rect2] = []
 	var active_plate_bottom := view.end.y - ACTIVE_PLATE_BOTTOM_MARGIN
-	if is_instance_valid(weapons_panel) and weapons_panel.is_visible_in_tree():
-		var panel_rect := weapons_panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, weapons_panel.size)
-		occupied.append(panel_rect.grow(PLATE_GAP))
-		active_plate_bottom = panel_rect.position.y - PLATE_GAP
-	if show_active_goat_hud and is_instance_valid(active_goat) and _anchors.has(active_goat):
-		var plate := active_goat.nameplate
-		var size := plate.size * plate.scale
-		plate.position = Vector2(view.get_center().x - size.x * 0.5,
-				active_plate_bottom - size.y).round()
-		plate.show()
-		occupied.append(Rect2(plate.position, size).grow(PLATE_GAP))
+	if weapons_panel.is_visible_in_tree():
+		active_plate_bottom = (weapons_panel.get_global_transform_with_canvas() * Vector2.ZERO).y - PLATE_GAP
+	var plate := _hud_goat.nameplate
+	var size := plate.size * plate.scale
+	plate.position = Vector2(view.get_center().x - size.x * 0.5,
+			roundf(active_plate_bottom - size.y))
+	plate.show()
+
+
+func _layout_plates() -> void:
 	var rects: Dictionary[Goat, Rect2] = {}
 	for goat in _anchors:
-		if show_active_goat_hud and goat == active_goat:
-			continue
-		if not goat.nameplate.visible:
-			continue
-		var rect := _preferred_rect(goat)
-		if view.intersects(rect) or view.has_point(goat.get_global_transform_with_canvas().origin):
-			rects[goat] = rect
-		else:
-			goat.nameplate.position = rect.position
-	if rects == _last_rects and view == _last_view and occupied == _last_reserved_rects:
+		if goat != _hud_goat and goat.nameplate.visible:
+			rects[goat] = _preferred_rect(goat)
+	if rects == _last_rects:
 		return
 	_last_rects = rects
-	_last_view = view
-	_last_reserved_rects = occupied.duplicate()
+	var occupied: Array[Rect2] = []
 	for goat in rects:
 		var rect := rects[goat]
-		rect.position = _place_plate(rect, view, occupied)
+		rect.position = _place_plate(rect, occupied)
 		goat.nameplate.position = rect.position
 		occupied.append(rect.grow(PLATE_GAP))
 
@@ -128,12 +130,8 @@ func _preferred_rect(goat: Goat) -> Rect2:
 	return Rect2((screen_anchor - Vector2(size.x * 0.5, size.y)).round(), size)
 
 
-func _place_plate(rect: Rect2, view: Rect2, occupied: Array[Rect2]) -> Vector2:
-	var limit := (view.end - rect.size).max(view.position)
-	# Keep the natural height even if the camera clips the plate at the top.
-	var origin := Vector2(clampf(rect.position.x, view.position.x, limit.x), minf(rect.position.y, limit.y))
-	var min_y := minf(view.position.y, origin.y)
-	rect.position = origin
+func _place_plate(rect: Rect2, occupied: Array[Rect2]) -> Vector2:
+	var origin := rect.position
 	var xs := [origin.x]
 	var ys := [origin.y]
 	var clear := true
@@ -141,10 +139,10 @@ func _place_plate(rect: Rect2, view: Rect2, occupied: Array[Rect2]) -> Vector2:
 		if rect.intersects(obstacle):
 			clear = false
 		# A closest free position can sit flush against any earlier plate.
-		xs.append(clampf(obstacle.position.x - rect.size.x, view.position.x, limit.x))
-		xs.append(clampf(obstacle.end.x, view.position.x, limit.x))
-		ys.append(clampf(obstacle.position.y - rect.size.y, min_y, origin.y))
-		ys.append(clampf(obstacle.end.y, min_y, origin.y))
+		xs.append(obstacle.position.x - rect.size.x)
+		xs.append(obstacle.end.x)
+		ys.append(minf(obstacle.position.y - rect.size.y, origin.y))
+		ys.append(minf(obstacle.end.y, origin.y))
 	if clear:
 		return origin
 
@@ -170,6 +168,8 @@ func _place_plate(rect: Rect2, view: Rect2, occupied: Array[Rect2]) -> Vector2:
 
 
 func _remove_goat(goat: Goat) -> void:
+	if goat == _hud_goat:
+		_hud_goat = null
 	_anchors.erase(goat)
 	_clear_elapsed.erase(goat)
 	_last_rects.clear()

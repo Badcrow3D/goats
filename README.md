@@ -36,7 +36,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 - With the cursor visible, **left-click** a nameplate to select its goat, or **left-drag** empty space to pan.
 - **Left-drag** a goat sprite to move it for testing. Release the button to let it fall. The goat stays at its last clear position if the cursor moves it over solid ground or another goat.
 - **F1** to pause or resume at any time, including while a goat is airborne or the console is open. Camera controls and mouse capture still work while paused.
-- Tap **Right Arrow** while paused to advance one frame. Hold it for a quarter second to play at normal speed until you release it.
+- With the console closed, tap **Right Arrow** while paused to advance one frame. Hold it for a quarter second to play at normal speed until you release it.
 - **F2** to reset the level, just like the console's `reset` command.
 - **Backtick** to open the tuning console.
 
@@ -45,6 +45,7 @@ To rebind a control or add another key, mouse button, or controller input for th
 - `vars` lists the current tuning values and level filename.
 - `set <name> <value>` changes a tuning value.
 - `set click_to_select_goat false` disables selection by clicking nameplates. Use `true` to enable it again. It starts enabled.
+- `set unlimited_weapons true` saves a testing override that starts every weapon with unlimited ammo and no unlock delay. Run `reset` to apply it now. Use `set unlimited_weapons false` and `reset` to restore the original starting states.
 - `set leaf_count <count>` sets the total number of leaves across all three layers. Use a whole number from 0 to 300. The default is 30.
 - `load <filename>.png` loads a 1920×1080 level PNG from `levels/` and restarts the arena.
 - `reset` reloads the current level.

@@ -209,7 +209,7 @@ const LEVEL_SIZE := Vector2i(1920, 1080)
 const TEAM_COLORS_PATH := "res://colors.cfg"
 const TUNING_PATH := "user://goats_newtest_tuning.cfg"
 const TUNING_SECTION := "tuning"
-const TUNING_FLAGS := ["wind_random", "click_to_select_goat"]
+const TUNING_FLAGS := ["wind_random", "click_to_select_goat", "unlimited_weapons"]
 const TUNING_FLOORS := {
 	"jump_minimum_x": 1.0,
 	"jump_minimum": 1.0,
@@ -331,6 +331,7 @@ var wind_scale := 4.0
 var wind_speed := 0
 var wind_random := true
 var click_to_select_goat := true
+var unlimited_weapons := false
 var cloud_count := 15
 var leaf_count := 30
 var teams: Dictionary[int, Team] = {}
@@ -347,10 +348,10 @@ var frame_advance_playing := false
 func _ready() -> void:
 	_match_setup = _next_match
 	_next_match = null
+	_load_tuning()
 	var starting_states := MatchSetup.default_weapon_starting_states() if _match_setup == null \
 			else _match_setup.weapon_starting_states
 	_setup_weapon_panel(starting_states)
-	_load_tuning()
 	if _match_setup != null:
 		level_filename = _match_setup.filename
 	arena_camera.limit_enabled = false
@@ -1095,9 +1096,16 @@ func _set_console_variable(field: String, value_text: String) -> String:
 	if field in TUNING_FLAGS:
 		if value_text != "true" and value_text != "false":
 			return "%s expects true or false." % field
+		var previous_value: bool = get(field)
 		set(field, value_text == "true")
-		_save_tuning()
-		return "%s = %s" % [field, get(field)]
+		var error := _save_tuning()
+		if error != OK:
+			set(field, previous_value)
+			return "Could not save %s: %s" % [field, error_string(error)]
+		var message := "%s = %s" % [field, get(field)]
+		if field == "unlimited_weapons":
+			message += " (applies when the arena reloads)"
+		return message
 	if field == "leaf_count":
 		if not value_text.is_valid_int():
 			return "leaf_count expects a whole number."
@@ -1407,6 +1415,8 @@ func _on_goat_mode_changed(target: Goat) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if console.visible:
+		return
 	for action: StringName in MODE_SELECTION_ACTIONS:
 		if event.is_action_pressed(action):
 			_select_equipment(MODE_SELECTION_ACTIONS[action])
@@ -1419,9 +1429,6 @@ func _input(event: InputEvent) -> void:
 			_reload_level.call_deferred()
 		get_viewport().set_input_as_handled()
 		return
-	if console.visible:
-		return
-
 	if match_camera_intro:
 		return
 
@@ -1490,14 +1497,6 @@ func _handle_camera_input(event: InputEvent) -> void:
 			_toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
-	if (get_tree().paused or frame_step_started or frame_advance_playing) and event.is_action(&"advance_frame"):
-		if event.is_action_released(&"advance_frame"):
-			_release_frame_advance()
-		elif event.is_action_pressed(&"advance_frame") and frame_advance_hold_deadline_msec == 0 and not frame_advance_playing:
-			pending_frame_steps += 1
-			frame_advance_hold_deadline_msec = Time.get_ticks_msec() + FRAME_ADVANCE_HOLD_MSEC
-		get_viewport().set_input_as_handled()
-		return
 	if event.is_action(&"toggle_console"):
 		if event.is_action_pressed(&"toggle_console"):
 			_toggle_console()
@@ -1517,6 +1516,18 @@ func _handle_camera_input(event: InputEvent) -> void:
 		if event.is_action_pressed(&"console_history_previous", true) and console.recall_previous_command():
 			get_viewport().set_input_as_handled()
 			return
+		# Let the focused console field edit text while paused camera mouse controls remain available.
+		if not get_tree().paused or not (event is InputEventMouse):
+			return
+	if not console.visible and (get_tree().paused or frame_step_started or frame_advance_playing) \
+			and event.is_action(&"advance_frame"):
+		if event.is_action_released(&"advance_frame"):
+			_release_frame_advance()
+		elif event.is_action_pressed(&"advance_frame") and frame_advance_hold_deadline_msec == 0 and not frame_advance_playing:
+			pending_frame_steps += 1
+			frame_advance_hold_deadline_msec = Time.get_ticks_msec() + FRAME_ADVANCE_HOLD_MSEC
+		get_viewport().set_input_as_handled()
+		return
 	if not match_camera_intro and not console.visible and event.is_action_pressed(&"names"):
 		$Nameplates.cycle_size()
 		get_viewport().set_input_as_handled()
@@ -1533,8 +1544,6 @@ func _handle_camera_input(event: InputEvent) -> void:
 			))
 	):
 		get_viewport().set_input_as_handled()
-		return
-	if console.visible and not get_tree().paused:
 		return
 	if match_camera_intro:
 		if event.is_action(&"camera_zoom_in") or event.is_action(&"camera_zoom_out") \
@@ -1768,6 +1777,7 @@ func _lift_goats_after_deposit(grains: Dictionary[Vector2i, Color]) -> void:
 func _toggle_console() -> void:
 	var is_open := not console.visible
 	if is_open:
+		_release_frame_advance()
 		_cancel_jump()
 		jump_unavailable = false
 		is_charging_shot = false
@@ -2719,7 +2729,8 @@ func _setup_weapon_panel(states: Dictionary[Goat.Mode, WeaponStartingState]) -> 
 		weapon_button_labels[mode] = button.find_children("*", "Label", false)[0] as Label
 		if mode != Goat.Mode.GOAT_ONLY:
 			var state := states[mode]
-			weapon_states[mode] = WeaponStartingState.new(state.kind, state.ammo, state.turns_remaining)
+			weapon_states[mode] = WeaponStartingState.new(WeaponStartingState.Kind.UNLIMITED) if unlimited_weapons \
+					else WeaponStartingState.new(state.kind, state.ammo, state.turns_remaining)
 			_update_weapon_meter(mode)
 
 
