@@ -14,6 +14,8 @@ var wind_acceleration := 0.0
 @export var facing_offset := 0.0
 @export var lifetime := 4.0
 @export var explode_on_timeout := false
+@export var explode_on_other_collisions := false
+@export var ignore_shooter_in_flight := false
 var distance_to_next_trail := FIRST_TRAIL_SAMPLE_DISTANCE
 var trail_positions: Array[Vector2] = []
 
@@ -31,7 +33,7 @@ func _physics_process(delta: float) -> void:
 	_update_velocity(delta)
 	_face_velocity()
 	# Ignore the shooter only until the missile has cleared its hurtbox.
-	if is_instance_valid(shooter_hurtbox) and not impact_cast.shape.collide(
+	if not ignore_shooter_in_flight and is_instance_valid(shooter_hurtbox) and not impact_cast.shape.collide(
 		impact_cast.global_transform, shooter_hurtbox.collider.shape, shooter_hurtbox.collider.global_transform
 	):
 		impact_cast.remove_exception(shooter_hurtbox)
@@ -61,7 +63,7 @@ func _physics_process(delta: float) -> void:
 				direct_hit = target
 				contact = impact_cast.get_collision_point(index)
 				break
-		if direct_hit or explode_on_timeout:
+		if direct_hit or explode_on_other_collisions:
 			exploded_at.emit(Vector2i(get_parent().to_local(contact).floor()), direct_hit, velocity.normalized())
 		impacted.emit()
 		queue_free()
@@ -72,6 +74,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		var start := position
 		position += motion
+		if is_out_of_bounds():
+			queue_free()
+			return
 		_sample_trail(start, position - start)
 		if lifetime <= 0.0:
 			if explode_on_timeout:

@@ -19,3 +19,12 @@ signal exploded_at(pixel: Vector2i, direct_hit: Area2D, travel_direction: Vector
 var velocity := Vector2.ZERO
 var terrain: Terrain
 var terrain_pixel_size := Vector2.ONE
+var flight_bounds: Rect2
+
+
+func is_out_of_bounds() -> bool:
+	return flight_bounds.has_area() and (
+		position.x < flight_bounds.position.x
+		or position.x > flight_bounds.end.x
+		or position.y > flight_bounds.end.y
+	)

@@ -4,16 +4,9 @@ const GUIDANCE_DELAY := 1.0
 const TURN_DURATION := 0.25
 
 var target: Vector2
-var bounds: Rect2
 var guided_speed: float
 var flight_time := 0.0
 var turn_duration := TURN_DURATION
-
-
-func _physics_process(delta: float) -> void:
-	super(delta)
-	if not bounds.has_point(position):
-		queue_free()
 
 
 func _update_velocity(delta: float) -> void:

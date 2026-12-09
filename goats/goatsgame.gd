@@ -239,6 +239,7 @@ var camera_follow_armed := false
 var camera_follows_goat := false
 var active_goat_arrow: Sprite2D
 var arena_bounds: Rect2
+var projectile_bounds: Rect2
 var terrain: Terrain
 var crow: Crow
 var grapple_line := Node2D.new()
@@ -435,6 +436,7 @@ func _setup_level() -> void:
 		_prepare_level_image(image)
 		terrain = Terrain.from_image(image)
 	arena_bounds = Rect2(Vector2.ZERO, Vector2(image.get_size()) * terrain_view.scale)
+	projectile_bounds = Rect2(arena_bounds.position - arena_bounds.size * 0.5, arena_bounds.size * 2.0)
 
 	var sky: Polygon2D = $Sky
 	sky.polygon = PackedVector2Array([
@@ -2456,6 +2458,7 @@ func _launch_rocket(origin: Vector2, direction: Vector2, shooter: GoatHurtbox) -
 	rocket.velocity = direction.rotated(spread) * rocket.speed * fire_max_amount * ROCKET_SPEED_MULTIPLIER
 	rocket.shooter_hurtbox = shooter
 	rocket.terrain = terrain
+	rocket.flight_bounds = projectile_bounds
 	rocket.terrain_pixel_size = terrain_view.scale
 	rocket.exploded_at.connect(_apply_projectile_blast.bind(
 		rocket.blast_damage, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE))
@@ -2485,6 +2488,7 @@ func _drop_airstrike(spawn_x: float, facing_sign: float) -> void:
 	shot.velocity.x = AIRSTRIKE_DRIFT_SPEED * facing_sign
 	shot.lifetime = sqrt(2.0 * arena_bounds.size.y / shot.gravity) + 1.0
 	shot.terrain = terrain
+	shot.flight_bounds = projectile_bounds
 	shot.terrain_pixel_size = terrain_view.scale
 	shot.exploded_at.connect(_apply_projectile_blast.bind(shot.blast_damage))
 	shot.impacted.connect(_roll_wind)
@@ -2510,6 +2514,7 @@ func _launch_cannon_shot(
 	shot.position = to_local(origin)
 	shot.velocity = direction.rotated(spread) * shot.speed
 	shot.terrain_view = terrain_view
+	shot.flight_bounds = projectile_bounds
 	shot.scorch_color = TERRAIN_BURN_COLOR
 	shot.hit_target.connect(_apply_cannon_hit.bind(goat_damage))
 	shot.hit_terrain.connect(_apply_cannon_terrain_hit)
@@ -2643,11 +2648,11 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 	if active_goat.mode == Goat.Mode.HOMING:
 		var homing := projectile as Homing
 		homing.target = target_marker.position
-		homing.bounds = arena_bounds
 		homing.guided_speed = homing.speed * fire_max_amount
 		homing.tree_exiting.connect(target_marker.queue_free)
 		target_marker = null
 	projectile.terrain = terrain
+	projectile.flight_bounds = projectile_bounds
 	projectile.terrain_pixel_size = terrain_view.scale
 	projectile.exploded_at.connect(_apply_projectile_blast.bind(projectile.blast_damage))
 	projectile.impacted.connect(_roll_wind)

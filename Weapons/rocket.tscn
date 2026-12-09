@@ -11,6 +11,8 @@ gravity = 0.0
 blast_damage = 25
 lifetime = 1.0
 explode_on_timeout = true
+explode_on_other_collisions = true
+ignore_shooter_in_flight = true
 
 [node name="Polygon2D3" type="Polygon2D" parent="." unique_id=423575028]
 color = Color(0.23529412, 0.23529412, 0.23529412, 1)

@@ -48,6 +48,9 @@ func _physics_process(delta: float) -> void:
 			position.x = next_x.x
 		_update_shooter_exclusion(start)
 
+	if is_out_of_bounds():
+		queue_free()
+		return
 	time_remaining -= flight_time
 	if time_remaining <= 0.0:
 		exploded_at.emit(Vector2i(position.floor()), null, velocity.normalized())

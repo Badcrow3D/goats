@@ -50,12 +50,8 @@ func _physics_process(delta: float) -> void:
 	elif target:
 		hit_target.emit(impact_cast.get_collision_point(0), target, direction)
 		queue_free()
-	else:
-		var level := terrain_view.terrain
-		var level_bounds := Rect2(0, 0, level.width, level.height)
-		var footprint := (world_to_terrain * collider.global_transform) * collider.shape.get_rect()
-		if not level_bounds.intersects(footprint):
-			queue_free()
+	elif is_out_of_bounds():
+		queue_free()
 
 
 func _find_target(motion: Vector2) -> Area2D:
