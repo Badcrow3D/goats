@@ -1484,6 +1484,7 @@ func _select_equipment(mode: Goat.Mode) -> void:
 			Goat.Mode.GRENADE:
 				grenade_fuse_seconds = wrapi(grenade_fuse_seconds + 1,
 						Grenade.MIN_FUSE_SECONDS, Grenade.MAX_FUSE_SECONDS + 1)
+				_update_weapon_selection()
 			Goat.Mode.HOMING, Goat.Mode.AIRSTRIKE:
 				_clear_target()
 				is_charging_shot = false
@@ -2767,7 +2768,10 @@ func _update_weapon_selection() -> void:
 		else:
 			label.remove_theme_color_override(&"font_color")
 		if selected and mode != Goat.Mode.GOAT_ONLY:
-			current_weapon_label.text = button.name.trim_suffix("B")
+			var weapon_name := button.name.trim_suffix("B")
+			if mode == Goat.Mode.GRENADE:
+				weapon_name += " - %ds" % grenade_fuse_seconds
+			current_weapon_label.text = weapon_name
 
 
 func _update_weapon_meter(mode: Goat.Mode) -> void:
