@@ -77,6 +77,7 @@ const TRAIL_SMOKE_RISE_SPEED := 20.0
 const TRAIL_SMOKE_WIND_SPEED := 20.0
 const DIRT_GRAVITY := 400.0
 const GRAPPLE_RANGE := 500.0
+const GRAPPLE_FULL_CHARGE_SPEED_MULTIPLIER := 1.25
 const GRAPPLE_CHUNK_PIXELS := 2.0
 const HOOK_CATCH_RADIUS := 2 # Terrain pixels from the center to the outer prongs.
 const ROPE_COLOR := Color("#fadba3")
@@ -2433,7 +2434,8 @@ func _update_shot_charge(delta: float) -> void:
 	var power := lerpf(fire_min_amount, fire_max_amount, charge_ratio)
 	var direction := active_goat.aim_direction()
 	if active_goat.mode == Goat.Mode.GRAPPLE:
-		_fire_grapple(direction, power)
+		var grapple_power := lerpf(fire_min_amount, fire_max_amount * GRAPPLE_FULL_CHARGE_SPEED_MULTIPLIER, charge_ratio)
+		_fire_grapple(direction, grapple_power)
 	elif active_goat.mode == Goat.Mode.DIRT:
 		_fire_dirt(direction, power)
 	else:
