@@ -1,6 +1,7 @@
 Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with grass etc
 
-+ Sound and music
++ Sound and music 
++ ambient sounds and loops
 
 check previous change to allow jump off wall on grapple rope not just ground
 laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
@@ -23,10 +24,9 @@ when console open pause and show message
 + targets and goals objects
 + flag or wind speed meter, in addition to leaves
 
-check address goat out of arena
+check and address goat out of arena
 turn, team and goat announcement, countdown timer, turn ready countdown
 
-font minus 1 pixel Tu (T and u) pair
 status numbers, -yellow damage, +green healing, -purple poison
 delay damage indicators until end of turn, focus one goat at a time and subtract health
 fly damage numbers up when taking damage
