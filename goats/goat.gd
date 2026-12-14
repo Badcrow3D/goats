@@ -80,6 +80,7 @@ var aim_locked := false:
 		aim_locked = value
 		_apply_mode_layers()
 var _idle_rows_remaining := 0
+var queue_damage: Callable
 
 @export var team_id := 0
 @export var goat_name := "":
@@ -537,6 +538,9 @@ func bitmap_body_rect() -> Rect2i:
 
 func take_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
 	if amount <= 0 or health <= 0:
+		return
+	if queue_damage.is_valid():
+		queue_damage.call(amount, hit_direction)
 		return
 	health -= amount
 	if health > 0:

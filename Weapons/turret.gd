@@ -71,6 +71,10 @@ func take_damage(amount: int) -> void:
 		destroyed.emit(global_position)
 
 
+func is_resolving_shots() -> bool:
+	return is_flying or _shots_left > 0
+
+
 func _physics_process(delta: float) -> void:
 	if not is_flying:
 		_step_vision(delta)
@@ -140,7 +144,7 @@ func _sample_movement(can_acquire: bool) -> GoatHurtbox:
 	var positions: Dictionary[GoatHurtbox, Vector2] = {}
 	var candidate: GoatHurtbox = null
 	for goat: GoatHurtbox in get_tree().get_nodes_in_group(&"goat_hurtboxes"):
-		if goat.is_queued_for_deletion() or goat.get_parent().is_queued_for_deletion():
+		if goat.is_queued_for_deletion() or goat.get_parent().is_queued_for_deletion() or goat.get_parent().health <= 0:
 			continue
 		var at := goat.global_position
 		positions[goat] = at

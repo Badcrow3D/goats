@@ -33,6 +33,10 @@ func apply_damage(amount: int, hit_direction := Vector2.ZERO) -> void:
 		velocity = Vector2(hit_direction.normalized().x * speed, -speed)
 
 
+func is_resolving() -> bool:
+	return _activation_time_remaining > 0.0 or fuse_duration > 0.0 or not velocity.is_zero_approx()
+
+
 func _physics_process(delta: float) -> void:
 	if terrain_view == null or is_queued_for_deletion():
 		return

@@ -523,6 +523,24 @@ theme = SubResource("Theme_pixel_ui")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("6_fuse_font")
 
+[node name="MatchStatus" type="Label" parent="GoatIndicator"]
+visible = false
+anchor_right = 1.0
+offset_top = 18.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.11, 0.09, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="DamageLabel" type="Label" parent="GoatIndicator"]
+visible = false
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.09, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+
 [node name="Nameplates" type="CanvasLayer" parent="." unique_id=57894530]
 process_mode = 3
 process_priority = 1

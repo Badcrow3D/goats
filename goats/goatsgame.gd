@@ -111,6 +111,11 @@ const CAMERA_FOLLOW_IDLE_MSEC := 500
 const CAMERA_FOLLOW_MOVE_PIXELS := 50.0
 const ZOOM_PEAK_BLOCK_SIZE := 10.0
 const FRAME_ADVANCE_HOLD_MSEC := 250
+const RETREAT_SECONDS := 5.0
+const TURN_SETTLE_SECONDS := 0.15
+const DAMAGE_DISPLAY_SECONDS := 0.75
+
+enum TurnPhase { PRACTICE, MOVE, RETREAT, WAIT, DAMAGE, FINISHED }
 
 class CameraControls extends Node:
 	signal input_received(event: InputEvent)
@@ -238,6 +243,8 @@ const TUNING_FLOORS := {
 @onready var background: TextureRect = $Sky/Background
 @onready var offscreen_arrow: Sprite2D = $GoatIndicator/Arrow
 @onready var weapon_label: Label = $GoatIndicator/WeaponLabel
+@onready var match_status_label: Label = $GoatIndicator/MatchStatus
+@onready var damage_label: Label = $GoatIndicator/DamageLabel
 @onready var weapons_panel: Control = $WeaponsCanvas/Weapons
 @onready var current_weapon_label: Label = $WeaponsCanvas/Weapons/CurrentWeapon
 
@@ -275,6 +282,7 @@ var jump_unavailable := false
 var shot_released := false
 var outstanding_rockets := 0
 var outstanding_airstrike_drops := 0
+var outstanding_turret_bullets := 0
 var rocket_burst: Tween
 var rocket_burst_shooter: Goat
 var mine_burst: Tween
@@ -327,6 +335,8 @@ var laser_elapsed := 0.0
 var laser_hit_terrain := false
 var laser_has_contact := false
 var laser_contact_time := 0.0
+var laser_origin: Vector2
+var laser_motion: Vector2
 var goat_body: Rect2i
 var wind_scale := 4.0
 var wind_speed := 0
@@ -340,6 +350,14 @@ var goats: Array[Goat] = []
 var solid_items: Array[LevelItem] = []
 static var _next_match: MatchSetup
 var _match_setup: MatchSetup
+var turn_phase := TurnPhase.PRACTICE
+var team_turn_order: Array[Team] = []
+var cannon_followup_pending := false
+var retreat_remaining := 0.0
+var turn_settle_elapsed := 0.0
+var pending_goat_damage: Dictionary[Goat, int] = {}
+var damage_goat: Goat
+var damage_display_remaining := 0.0
 var pending_frame_steps := 0
 var frame_step_started := false
 var frame_advance_hold_deadline_msec := 0
@@ -362,14 +380,30 @@ func _ready() -> void:
 	for child in goat_container.get_children():
 		if child is Goat:
 			goats.append(child)
-	active_goat = goats[0]
+	if _match_setup == null:
+		active_goat = goats[0]
+		var player_team := Team.new(active_goat.team_id, "Blue", Color.CORNFLOWER_BLUE)
+		teams[player_team.id] = player_team
+	for target in goats:
+		target.damaged.connect(_knock_back_goat.bind(target))
+		target.died.connect(_on_goat_died.bind(target))
+		if teams.has(target.team_id):
+			teams[target.team_id].goats.append(target)
+		if _match_setup != null:
+			target.queue_damage = _queue_goat_damage.bind(target)
+	if _match_setup != null:
+		team_turn_order.assign(teams.values())
+		team_turn_order.shuffle()
+		for team in team_turn_order:
+			team.goats.shuffle()
+		turn_phase = TurnPhase.MOVE
+		active_goat = _next_match_goat()
+		active_goat.status = Goat.Status.ACTIVE
 	$Nameplates.active_goat = active_goat
 	$Nameplates.weapons_panel = weapons_panel
 	if not _is_weapon_available(active_goat.mode):
 		active_goat.mode = Goat.Mode.GOAT_ONLY
 	_update_weapon_selection()
-	if _match_setup != null:
-		active_goat.status = Goat.Status.ACTIVE
 	goat_body = active_goat.bitmap_body_rect()
 	for target in goats:
 		_reset_fall_state(target)
@@ -388,17 +422,10 @@ func _ready() -> void:
 	laser_line.z_index = grapple_line.z_index
 	laser_line.self_modulate = Color("#ff3f51")
 	terrain_view.add_child(laser_line)
-	if _match_setup == null:
-		var player_team := Team.new(active_goat.team_id, "Blue", Color.CORNFLOWER_BLUE)
-		teams[player_team.id] = player_team
 	for target in goats:
 		if target != active_goat:
 			target.mode = Goat.Mode.GOAT_ONLY
-		target.damaged.connect(_knock_back_goat.bind(target))
-		target.died.connect(_on_goat_died.bind(target))
 		target.mode_changed.connect(_on_goat_mode_changed.bind(target))
-		if teams.has(target.team_id):
-			teams[target.team_id].goats.append(target)
 	for layer in sky_layers:
 		layer.setup(arena_bounds)
 	_apply_cloud_count()
@@ -850,6 +877,11 @@ func _knock_back_goat(amount: int, hit_direction: Vector2, target: Goat) -> void
 	_start_goat_bounce(target, kick)
 
 
+func _queue_goat_damage(amount: int, hit_direction: Vector2, target: Goat) -> void:
+	pending_goat_damage[target] = pending_goat_damage.get(target, 0) + amount
+	_knock_back_goat(amount, hit_direction, target)
+
+
 func _start_goat_bounce(target: Goat, kick: Vector2) -> void:
 	if target == active_goat and grapple_attached:
 		_disconnect_grapple()
@@ -889,7 +921,8 @@ func _spread_blast_knockback() -> void:
 		# Movement sweeps can leave up to one world pixel between resting bodies.
 		var reach := Rect2(source.position, Vector2(goat_body.size)).grow(1.0)
 		for other in goats:
-			if other in blast_hit_goats or not reach.intersects(Rect2(other.position, Vector2(goat_body.size)), true):
+			if other.status == Goat.Status.DEAD or other in blast_hit_goats \
+					or not reach.intersects(Rect2(other.position, Vector2(goat_body.size)), true):
 				continue
 			blast_hit_goats.append(other)
 			_start_goat_bounce(other, source.velocity * CONTACT_KNOCKBACK_SHARE)
@@ -1172,9 +1205,9 @@ func _save_tuning() -> Error:
 
 
 func _walk_direction() -> float:
-	if match_camera_intro:
+	if match_camera_intro or not _can_move_on_turn():
 		return 0.0
-	if rocket_burst != null or grapple_attached or not _can_use_ground_controls() or console.visible or Time.get_ticks_msec() < walk_start_msec:
+	if _rocket_burst_blocks_movement() or grapple_attached or not _can_use_ground_controls() or console.visible or Time.get_ticks_msec() < walk_start_msec:
 		return 0.0
 	return Input.get_axis(&"walk_left", &"walk_right")
 
@@ -1189,6 +1222,7 @@ func _process(delta: float) -> void:
 		var column := hook.frame_coords.x if outward.is_zero_approx() else _hook_angle_column(outward)
 		hook.frame_coords = Vector2i(column, row)
 	_update_weapon_label()
+	_update_match_status()
 	if active_goat == null:
 		if is_instance_valid(active_goat_arrow):
 			active_goat_arrow.queue_free()
@@ -1256,12 +1290,13 @@ func _physics_process(delta: float) -> void:
 		)
 	for target in goats:
 		target.grapple_bounce_cooldown = maxf(0.0, target.grapple_bounce_cooldown - delta)
-		if target == dragged_goat:
+		if target == dragged_goat or target.status == Goat.Status.DEAD:
 			continue
 		if grapple_attached and target == active_goat:
 			_step_grapple(delta)
 		else:
 			_step_goat(target, delta, direction if target == active_goat else 0.0)
+	_step_match_turn(delta)
 	if active_goat == null:
 		return
 	if not camera_follow_armed and (grapple_attached or not is_zero_approx(direction) or active_goat.jump_launch_speed > 0.0):
@@ -1276,7 +1311,7 @@ func _physics_process(delta: float) -> void:
 		if displacement.x >= CAMERA_FOLLOW_MOVE_PIXELS or displacement.y >= CAMERA_FOLLOW_MOVE_PIXELS:
 			_pan_camera_to_active_goat()
 	var can_aim := (
-		not match_camera_intro and not selecting_target
+		not match_camera_intro and _can_use_weapons() and not selecting_target
 		and active_goat.mode not in [Goat.Mode.GOAT_ONLY, Goat.Mode.AIRSTRIKE, Goat.Mode.TURRET, Goat.Mode.MINES]
 		and _can_control_movement()
 		and is_zero_approx(direction)
@@ -1316,7 +1351,143 @@ func _clear_target() -> void:
 		target_marker = null
 
 
+func _can_use_weapons() -> bool:
+	return turn_phase == TurnPhase.PRACTICE or turn_phase == TurnPhase.MOVE
+
+
+func _can_move_on_turn() -> bool:
+	return _can_use_weapons() or turn_phase == TurnPhase.RETREAT
+
+
+func _rocket_burst_blocks_movement() -> bool:
+	return turn_phase == TurnPhase.PRACTICE and rocket_burst != null
+
+
+func _next_match_goat() -> Goat:
+	var team: Team = team_turn_order.pop_front()
+	team_turn_order.push_back(team)
+	var next_goat: Goat = team.goats.pop_front()
+	team.goats.push_back(next_goat)
+	return next_goat
+
+
+func _begin_retreat() -> void:
+	if turn_phase != TurnPhase.MOVE:
+		return
+	cannon_followup_pending = false
+	turn_phase = TurnPhase.RETREAT
+	retreat_remaining = RETREAT_SECONDS
+	active_goat.mode = Goat.Mode.GOAT_ONLY
+	_update_weapon_selection()
+
+
+func _step_match_turn(delta: float) -> void:
+	match turn_phase:
+		TurnPhase.RETREAT:
+			retreat_remaining = maxf(0.0, retreat_remaining - delta)
+			if is_zero_approx(retreat_remaining):
+				turn_phase = TurnPhase.WAIT
+				turn_settle_elapsed = 0.0
+				_cancel_jump()
+				jump_unavailable = false
+		TurnPhase.WAIT:
+			if _arena_has_settled(delta):
+				turn_phase = TurnPhase.DAMAGE
+				if active_goat != null:
+					_reset_pointer_gesture()
+					_switch_active_goat(null)
+		TurnPhase.DAMAGE:
+			_step_damage_review(delta)
+
+
+func _arena_has_settled(delta: float) -> bool:
+	# Child weapons and items can start another reaction after the arena's physics callback.
+	if not _turn_simulation_finished():
+		turn_settle_elapsed = 0.0
+		return false
+	turn_settle_elapsed += delta
+	return turn_settle_elapsed >= TURN_SETTLE_SECONDS
+
+
+func _turn_simulation_finished() -> bool:
+	if not _shot_simulation_finished() or outstanding_turret_bullets > 0:
+		return false
+	for target in goats:
+		if target.health > 0 and (target.is_bouncing or not _is_grounded(target) or not target.velocity.is_zero_approx()):
+			return false
+	for item: LevelItem in get_tree().get_nodes_in_group(&"level_items"):
+		if item is ProximityMine and item.is_resolving():
+			return false
+		if item is TurretHurtbox and item.get_parent().is_resolving_shots():
+			return false
+		if item.fall_speed > 0.0:
+			return false
+	return true
+
+
+func _step_damage_review(delta: float) -> void:
+	if damage_display_remaining > 0.0:
+		damage_display_remaining = maxf(0.0, damage_display_remaining - delta)
+		if damage_display_remaining == 0.0:
+			damage_label.hide()
+			if damage_goat.health == 0:
+				_remove_dead_goat(damage_goat)
+				turn_phase = TurnPhase.WAIT
+				turn_settle_elapsed = 0.0
+			damage_goat = null
+		return
+	if not _arena_has_settled(delta):
+		return
+	if damage_goat != null:
+		if not camera_goat_transition.is_running():
+			_set_camera_target(damage_goat.global_position)
+			var amount := pending_goat_damage[damage_goat]
+			pending_goat_damage.erase(damage_goat)
+			damage_goat.health -= amount
+			damage_label.text = "-%d HP  ·  %d left" % [amount, damage_goat.health]
+			damage_label.reset_size()
+			damage_label.show()
+			damage_display_remaining = DAMAGE_DISPLAY_SECONDS
+	elif pending_goat_damage.is_empty():
+		if team_turn_order.size() <= 1:
+			turn_phase = TurnPhase.FINISHED
+		else:
+			turn_phase = TurnPhase.MOVE
+			advance_weapon_turn()
+			_switch_active_goat(_next_match_goat())
+	else:
+		damage_goat = pending_goat_damage.keys().front()
+		_pan_camera_to_goat(damage_goat)
+
+
+func _update_match_status() -> void:
+	match turn_phase:
+		TurnPhase.PRACTICE:
+			return
+		TurnPhase.MOVE:
+			var turn_label := "%s · %s" % [teams[active_goat.team_id].team_name, active_goat.goat_name]
+			if cannon_followup_pending:
+				turn_label += " · Cannon shot 2 of 2"
+			match_status_label.text = turn_label
+		TurnPhase.RETREAT:
+			match_status_label.text = "Retreat  %ds" % ceili(retreat_remaining)
+		TurnPhase.WAIT:
+			match_status_label.text = "Waiting for the arena to settle"
+		TurnPhase.DAMAGE:
+			match_status_label.text = "Damage"
+		TurnPhase.FINISHED:
+			match_status_label.text = "Draw" if team_turn_order.is_empty() else "%s wins" % team_turn_order[0].team_name
+	match_status_label.show()
+	if damage_label.visible:
+		var screen := get_viewport_rect()
+		var anchor := damage_goat.get_global_transform_with_canvas() * Vector2(0, -64)
+		var origin := anchor - damage_label.size * Vector2(0.5, 1.0)
+		damage_label.position = origin.clamp(screen.position, screen.end - damage_label.size).round()
+
+
 func _cycle_goat(step: int) -> void:
+	if turn_phase != TurnPhase.PRACTICE:
+		return
 	var living_goats := goats.filter(func(goat: Goat) -> bool: return goat.status != Goat.Status.DEAD)
 	if living_goats.is_empty():
 		return
@@ -1356,6 +1527,11 @@ func _switch_active_goat(next_goat: Goat) -> void:
 
 
 func _on_goat_died(target: Goat) -> void:
+	if target != damage_goat:
+		_remove_dead_goat(target)
+
+
+func _remove_dead_goat(target: Goat) -> void:
 	if target == dragged_goat:
 		dragged_goat = null
 	var hurtbox := target.get_hurtbox()
@@ -1366,14 +1542,24 @@ func _on_goat_died(target: Goat) -> void:
 	if opening_nameplate_goat == target:
 		opening_nameplate_goat = null
 	if target == active_goat:
-		active_goat_to_respawn = target
+		if _match_setup == null:
+			active_goat_to_respawn = target
 		_switch_active_goat(null)
 	elif grapple_target == hurtbox:
 		_disconnect_grapple()
 	hurtbox.collision_layer = 0
 	target.hide()
 	target.nameplate.hide()
-	pending_goat_respawns.append(target)
+	if _match_setup == null:
+		pending_goat_respawns.append(target)
+	else:
+		pending_goat_damage.erase(target)
+		goats.erase(target)
+		var team := teams[target.team_id]
+		team.goats.erase(target)
+		if team.goats.is_empty():
+			team_turn_order.erase(team)
+		target.queue_free()
 
 
 func _show_active_goat_arrow() -> void:
@@ -1404,7 +1590,7 @@ func _on_goat_mode_changed(target: Goat) -> void:
 	_clear_target()
 	if target.mode != Goat.Mode.GRAPPLE:
 		_disconnect_grapple()
-	if target.mode != Goat.Mode.LASER:
+	if target.mode != Goat.Mode.LASER and _match_setup == null:
 		laser_line.hide()
 	walk_start_msec = 0
 	is_charging_shot = false
@@ -1442,10 +1628,10 @@ func _input(event: InputEvent) -> void:
 		_cycle_goat(-1 if select_previous else 1)
 		get_viewport().set_input_as_handled()
 		return
-	if active_goat == null:
+	if active_goat == null or not _can_move_on_turn():
 		return
 	if event.is_action_pressed(&"cycle_mode"):
-		if not grapple_attached and not hook_flying:
+		if _can_use_weapons() and not grapple_attached and not hook_flying:
 			for step in range(1, Goat.Mode.size()):
 				var mode := ((active_goat.mode + step) % Goat.Mode.size()) as Goat.Mode
 				if _is_weapon_available(mode):
@@ -1455,7 +1641,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var walk_left := event.is_action_pressed(&"walk_left")
 	if not selecting_target and (walk_left or event.is_action_pressed(&"walk_right")) \
-			and rocket_burst == null and not grapple_attached and _can_control_movement() and not is_charging_jump:
+			and not _rocket_burst_blocks_movement() and not grapple_attached and _can_control_movement() and not is_charging_jump:
 		var direction := -1.0 if walk_left else 1.0
 		if active_goat.mode not in [Goat.Mode.GOAT_ONLY, Goat.Mode.GRAPPLE] and direction != facing:
 			walk_start_msec = Time.get_ticks_msec() + WALK_HOLD_MSEC
@@ -1465,7 +1651,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _select_equipment(mode: Goat.Mode) -> void:
-	if active_goat == null or console.visible or match_camera_intro or not _is_weapon_available(mode):
+	if active_goat == null or console.visible or match_camera_intro or not _can_use_weapons() or not _is_weapon_available(mode):
 		return
 	if grapple_attached or hook_flying:
 		if mode == Goat.Mode.GRAPPLE:
@@ -1547,7 +1733,7 @@ func _handle_camera_input(event: InputEvent) -> void:
 	):
 		get_viewport().set_input_as_handled()
 		return
-	if match_camera_intro:
+	if match_camera_intro or turn_phase == TurnPhase.DAMAGE or (turn_phase == TurnPhase.WAIT and active_goat == null):
 		if event.is_action(&"camera_zoom_in") or event.is_action(&"camera_zoom_out") \
 				or event.is_action(&"arena_pointer"):
 			get_viewport().set_input_as_handled()
@@ -1642,7 +1828,7 @@ func _handle_unlocked_pointer(event: InputEvent) -> void:
 	if event.is_action_pressed(&"arena_pointer"):
 		if not pointer_press_position.is_finite():
 			pointer_press_position = _pointer_position(event)
-			if not get_tree().paused:
+			if turn_phase == TurnPhase.PRACTICE and not get_tree().paused:
 				# Keep the target from the press even if the nameplate moves before release.
 				pointer_pressed_goat = $Nameplates.goat_at_screen_point(pointer_press_position)
 				pointer_pressed_sprite_goat = _goat_sprite_at_pointer(pointer_press_position)
@@ -1789,11 +1975,11 @@ func _toggle_console() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if match_camera_intro or console.visible:
+	if match_camera_intro or console.visible or not _can_move_on_turn():
 		return
 	if active_goat != null and event.is_action(&"charge_jump"):
 		if event.is_action_pressed(&"charge_jump"):
-			jump_unavailable = rocket_burst != null
+			jump_unavailable = _rocket_burst_blocks_movement()
 			if not jump_unavailable and grapple_attached:
 				jump_unavailable = not _bounce_on_grapple()
 			elif not jump_unavailable:
@@ -1802,12 +1988,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					_handle_jump_input(event)
 		elif event.is_action_released(&"charge_jump") and not Input.is_action_pressed(&"charge_jump"):
 			jump_unavailable = false
-			if rocket_burst == null and _mode_allows_jump() and _can_use_ground_controls() and not grapple_attached:
+			if not _rocket_burst_blocks_movement() and _mode_allows_jump() and _can_use_ground_controls() and not grapple_attached:
 				_handle_jump_input(event)
 		_update_charge_meters()
 		get_viewport().set_input_as_handled()
 		return
-	if rocket_burst != null:
+	if not _can_use_weapons() or rocket_burst != null:
 		return
 	if (grapple_attached or hook_flying) and event.is_action(&"charge_weapon"):
 		get_viewport().set_input_as_handled()
@@ -2276,6 +2462,7 @@ func _terrain_hit_fraction(origin: Vector2, motion: Vector2) -> float:
 
 
 func _begin_match_camera_intro() -> void:
+	var tree := get_tree()
 	match_camera_intro = true
 	$Nameplates.show_active_goat_hud = false
 	opening_nameplate_goat = active_goat
@@ -2284,13 +2471,19 @@ func _begin_match_camera_intro() -> void:
 	arena_camera.zoom = Vector2.ONE * camera_zoom_level
 	_set_camera_target(active_goat.global_position)
 	# Use wall-clock time so the scene-load frame does not shorten the hold.
-	await get_tree().process_frame
+	await tree.process_frame
 	var hold_until := Time.get_ticks_msec() + MATCH_CAMERA_HOLD_MSEC
-	while Time.get_ticks_msec() < hold_until:
-		await get_tree().process_frame
+	while is_inside_tree() and Time.get_ticks_msec() < hold_until:
+		await tree.process_frame
+	if not is_inside_tree():
+		return
 	_zoom_camera(-1)
 	await camera_zoom_transition.finished
-	await get_tree().create_timer(1.0).timeout
+	if not is_inside_tree():
+		return
+	await tree.create_timer(1.0).timeout
+	if not is_inside_tree():
+		return
 	if is_instance_valid(opening_nameplate_goat) and active_goat == opening_nameplate_goat:
 		opening_nameplate_goat.set_nameplate_visible(false)
 	opening_nameplate_goat = null
@@ -2348,16 +2541,20 @@ func _update_mouse_mode(show_console_cursor: bool = true) -> void:
 func _pan_camera_to_active_goat() -> void:
 	if match_camera_intro:
 		return
-	_cancel_goat_camera_transition()
 	camera_follows_goat = true
+	_pan_camera_to_goat(active_goat)
+
+
+func _pan_camera_to_goat(target: Goat) -> void:
+	_cancel_goat_camera_transition()
 	camera_goat_transition = create_tween()
-	camera_goat_transition.tween_method(_interpolate_goat_camera.bind(camera_target),
+	camera_goat_transition.tween_method(_interpolate_goat_camera.bind(camera_target, target),
 			0.0, 1.0, GOAT_SWITCH_CAMERA_SECONDS) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-func _interpolate_goat_camera(weight: float, start: Vector2) -> void:
-	_set_camera_target(start.lerp(_camera_target_in_bounds(active_goat.global_position), weight))
+func _interpolate_goat_camera(weight: float, start: Vector2, target: Goat) -> void:
+	_set_camera_target(start.lerp(_camera_target_in_bounds(target.global_position), weight))
 
 
 func _note_manual_camera_control() -> void:
@@ -2417,7 +2614,7 @@ func _apply_camera_shake(progress: float) -> void:
 
 
 func _update_shot_charge(delta: float) -> void:
-	if not _can_use_ground_controls() or not _is_weapon_available(active_goat.mode) or not _shot_simulation_finished():
+	if not _can_use_weapons() or not _can_use_ground_controls() or not _is_weapon_available(active_goat.mode) or not _shot_simulation_finished():
 		is_charging_shot = false
 		shot_released = false
 		return
@@ -2462,6 +2659,7 @@ func _fire_turret() -> void:
 	var base_center := carried_turret.to_global(Vector2(sprite_bounds.get_center().x, sprite_bounds.end.y))
 	_spawn_trail_smoke(to_local(base_center), 0, 0.0)
 	_consume_weapon_ammo(Goat.Mode.TURRET)
+	_begin_retreat()
 
 
 func _fire_dirt(direction: Vector2, power: float) -> void:
@@ -2492,6 +2690,7 @@ func _fire_dirt(direction: Vector2, power: float) -> void:
 	_add_dirt_drop(dirt, origin, direction * Projectile.DEFAULT_SPEED * power)
 	_spawn_trail_smoke(to_local(active_goat.dirt_smoke_position()), 1, 0.0)
 	_consume_weapon_ammo(Goat.Mode.DIRT)
+	_begin_retreat()
 
 
 func _segment_box_entry(origin: Vector2, motion: Vector2, bounds: Rect2) -> float:
@@ -2523,6 +2722,7 @@ func _fire_mine_burst() -> void:
 	mine_burst.finished.connect(func() -> void: mine_burst = null)
 	_launch_mine(shooter, 1.0)
 	_consume_weapon_ammo(Goat.Mode.MINES)
+	_begin_retreat()
 
 
 func _launch_mine(shooter: Goat, range_multiplier: float) -> void:
@@ -2553,6 +2753,7 @@ func _fire_rocket_burst() -> void:
 	rocket_burst.finished.connect(_finish_rocket_burst)
 	_launch_rocket(origins[0], direction, shooter)
 	_consume_weapon_ammo(Goat.Mode.ROCKETS)
+	_begin_retreat()
 
 
 func _interrupt_rocket_burst(target: Goat) -> void:
@@ -2599,6 +2800,7 @@ func _fire_airstrike(target_x: float) -> void:
 			burst.tween_interval(AIRSTRIKE_DURATION / (AIRSTRIKE_OFFSETS.size() - 1))
 			burst.tween_callback(_drop_airstrike.bind(spawn_x, facing_sign))
 	_consume_weapon_ammo(Goat.Mode.AIRSTRIKE)
+	_begin_retreat()
 
 
 func _drop_airstrike(spawn_x: float, facing_sign: float) -> void:
@@ -2619,11 +2821,21 @@ func _fire_cannon() -> void:
 	active_projectile = _launch_cannon_shot(
 		CANNON, active_goat.muzzle_tip_position(), active_goat.aim_direction(), active_goat.get_hurtbox()
 	)
+	if cannon_followup_pending:
+		_begin_retreat()
+		return
+	if turn_phase == TurnPhase.MOVE:
+		cannon_followup_pending = true
+		active_goat.mode = Goat.Mode.GOAT_ONLY
 	_consume_weapon_ammo(Goat.Mode.CANNON)
 
 
 func _fire_turret_bullet(origin: Vector2, direction: Vector2, turret: Turret) -> void:
-	_launch_cannon_shot(TURRET_BULLET, origin, direction, turret.hurtbox, TURRET_BULLET_GOAT_DAMAGE)
+	if direction.is_zero_approx():
+		return
+	var shot := _launch_cannon_shot(TURRET_BULLET, origin, direction, turret.hurtbox, TURRET_BULLET_GOAT_DAMAGE)
+	outstanding_turret_bullets += 1
+	shot.tree_exited.connect(func() -> void: outstanding_turret_bullets -= 1)
 
 
 func _launch_cannon_shot(
@@ -2677,10 +2889,12 @@ func _fire_laser() -> void:
 	laser_hit_terrain = false
 	laser_has_contact = false
 	laser_contact_time = 0.0
+	_aim_laser()
 	_trace_laser()
 	laser_line.show()
 	laser_line.queue_redraw()
 	_consume_weapon_ammo(Goat.Mode.LASER)
+	_begin_retreat()
 
 
 func _step_laser(delta: float) -> void:
@@ -2698,15 +2912,20 @@ func _step_laser(delta: float) -> void:
 		laser_line.hide()
 
 
-func _trace_laser() -> void:
+func _aim_laser() -> void:
 	var muzzle := active_goat.muzzle_tip_position()
-	var origin := terrain_view.to_local(muzzle)
-	var direction := terrain_view.to_local(muzzle + active_goat.aim_direction()) - origin
-	var motion := direction.normalized() * LASER_RANGE
-	var fraction := _terrain_hit_fraction(origin, motion)
+	laser_origin = terrain_view.to_local(muzzle)
+	var direction := terrain_view.to_local(muzzle + active_goat.aim_direction()) - laser_origin
+	laser_motion = direction.normalized() * LASER_RANGE
+
+
+func _trace_laser() -> void:
+	if _match_setup == null:
+		_aim_laser()
+	var fraction := _terrain_hit_fraction(laser_origin, laser_motion)
 	var has_contact := fraction >= 0.0
-	var start := Vector2i(origin.floor())
-	var end := Vector2i((origin + motion * (fraction if has_contact else 1.0)).floor())
+	var start := Vector2i(laser_origin.floor())
+	var end := Vector2i((laser_origin + laser_motion * (fraction if has_contact else 1.0)).floor())
 	if has_contact != laser_has_contact or end != laser_end_pixel:
 		laser_contact_time = 0.0
 	laser_has_contact = has_contact
@@ -2752,7 +2971,11 @@ func _pointer_over_weapon_button(point: Vector2) -> bool:
 
 
 func _is_weapon_available(mode: Goat.Mode) -> bool:
-	return mode == Goat.Mode.GOAT_ONLY or weapon_states[mode].is_available()
+	if mode == Goat.Mode.GOAT_ONLY or (cannon_followup_pending and mode == Goat.Mode.CANNON):
+		return true
+	if cannon_followup_pending and mode != Goat.Mode.GRAPPLE:
+		return false
+	return weapon_states[mode].is_available()
 
 
 func _update_weapon_selection() -> void:
@@ -2761,7 +2984,7 @@ func _update_weapon_selection() -> void:
 		var button := weapon_buttons[mode]
 		var label := weapon_button_labels[mode]
 		var selected := active_goat != null and active_goat.mode == mode
-		button.disabled = not _is_weapon_available(mode)
+		button.disabled = not _can_use_weapons() or not _is_weapon_available(mode)
 		button.set_pressed_no_signal(selected and not button.disabled)
 		if button.disabled:
 			label.add_theme_color_override(&"font_color", DISABLED_WEAPON_LABEL_COLOR)
@@ -2851,7 +3074,7 @@ func _shot_simulation_finished() -> bool:
 
 
 func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
-	if not _shot_simulation_finished():
+	if not _can_use_weapons() or not _shot_simulation_finished():
 		return null
 	var projectile := super(direction, power)
 	if projectile == null:
@@ -2875,6 +3098,7 @@ func _fire_projectile(direction: Vector2, power: float = 1.0) -> Projectile:
 		projectile.wind_acceleration = (float(wind_speed) / wind_max) * wind_scale
 		projectile.trail_sampled.connect(_spawn_trail_smoke)
 	_consume_weapon_ammo(active_goat.mode)
+	_begin_retreat()
 	return projectile
 
 

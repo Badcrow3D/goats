@@ -11,7 +11,7 @@ Open this project in Godot 4.7 and press F5 to run the arena. To run the same sc
 To rebind a control or add another key, mouse button, or controller input for the same action, open **Project > Project Settings > Input Map** in Godot. The console's text editing and submission use Godot's built-in UI actions.
 
 - **A / D** to walk.
-- **Tab** selects the next goat and **R** selects the previous goat. Both center the camera on the selected goat. If the active goat dies, use either key to select a survivor.
+- In the practice arena, **Tab** selects the next goat and **R** selects the previous goat. Both center the camera on the selected goat.
 - **Z** cycles inactive goats’ nameplates from 2× (default) to 1×, then hidden, then back to 2×.
 - **Q** toggles Goat Only mode for the active goat. Press it again to restore that goat's last selected weapon if it's available. The default is Missile (**1**).
 - **Shift** cycles through Goat Only → Grapple → Missile → Grenade → Rockets → Cannon → Laser → Homing → Airstrike → Turret → Dirt → Mines → Goat Only, skipping unavailable weapons.
@@ -22,8 +22,8 @@ To rebind a control or add another key, mouse button, or controller input for th
 - Hold **Enter** to charge a jump in Goat Only mode. Release to jump.
 - Hold **Space** to charge a shot in Missile or Grenade mode. Release to fire. The grenade fuse defaults to three seconds and appears in the Current Weapon text as `Grenade - 3s`. Press **2** to select Grenade, then press **2** again while it is equipped to advance the fuse by one second, wrapping from five to one. Grenades count down from launch.
 - In Dirt mode, aim with **W / S** and hold **Space** to charge one shot. It reaches the same top launch speed as a Missile, bounces off walls, ceilings, and barrels, and settles when it lands on terrain.
-- In Rockets mode, aim with **W / S** and press **Space** to immediately fire three rockets, 250 ms apart. Each rocket flies straight at half the speed of a fully charged missile, at a random angle 3° to 6° to either side of your aim, and explodes on impact or after one second. Walking and aiming resume after the third launch.
-- In Cannon mode, aim with **W / S** and press **Space** to immediately fire one shot within 3° of your aim. It cuts through up to 35 pixels of solid terrain and deals 25 damage to the first goat or item it hits.
+- In Rockets mode, aim with **W / S** and press **Space** to immediately fire three rockets, 250 ms apart. Each rocket flies straight at half the speed of a fully charged missile, at a random angle 3° to 6° to either side of your aim, and explodes on impact or after one second. In the practice arena, walking and aiming resume after the third launch. In a match, retreat starts with the first launch.
+- In Cannon mode, aim with **W / S** and press **Space** to immediately fire one shot within 3° of your aim. It cuts through up to 35 pixels of solid terrain and deals 25 damage to the first goat or item it hits. In a match, one Cannon ammo gives you two shots. The first stows the Cannon so you can move, jump, or grapple. Equip Cannon again with **4** and fire the second shot to start retreat. Damage from both shots and their chain reactions is applied at the end of the turn.
 - In Homing mode, press **Space** to place the target with the movement and aim keys. Press **Space** again to lock it, then aim and hold/release **Space** to launch. Select any weapon (including Homing) to cancel targeting.
 - In Airstrike mode, press **Space** to start targeting at the muzzle tip. Move the target with the movement and aim keys, then press **Space** again to drop four projectiles over half a second. The drops span 60 terrain pixels centered on the target and drift at 30 pixels per second in the direction the goat faces, regardless of wind.
 - In Turret mode, press **Space** to deploy a turret. It lands about one goat length ahead on level ground and plays its deployment animation. A deployed turret tracks the first goat that moves in its vision cone and fires eight shots, 100 ms apart. If the goat leaves the cone, the turret finishes the burst in the last direction it saw the goat. After the burst it waits five seconds. Its bullets stop at terrain. Select Turret again to reload the carried turret.
@@ -33,8 +33,8 @@ To rebind a control or add another key, mouse button, or controller input for th
 - When a goat walks off an edge, it holds its current frame for the first 24 world pixels of the drop. Adjust the threshold in the console with `set fall_animation_distance 24`.
 - In Missile or Grenade mode, use **W / S** to aim while idle.
 - The cursor starts visible. **Right-click** to capture the mouse so it pans the camera, and **right-click again** to release it. **Scroll** through 0.5×, 1×, 2×, and 3× zoom around the visible cursor. With the mouse captured, zooming uses the center of the view.
-- With the cursor visible, **left-click** a nameplate to select its goat, or **left-drag** empty space to pan.
-- **Left-drag** a goat sprite to move it for testing. Release the button to let it fall. The goat stays at its last clear position if the cursor moves it over solid ground or another goat.
+- With the cursor visible, **left-drag** to pan. In the practice arena, **left-click** a nameplate to select its goat.
+- In the practice arena, **left-drag** a goat sprite to move it for testing. Release the button to let it fall. The goat stays at its last clear position if the cursor moves it over solid ground or another goat.
 - **F1** to pause or resume at any time, including while a goat is airborne or the console is open. Camera controls and mouse capture still work while paused.
 - With the console closed, tap **Right Arrow** while paused to advance one frame. Hold it for a quarter second to play at normal speed until you release it.
 - **F2** to reset the level, just like the console's `reset` command.
@@ -66,6 +66,10 @@ On first launch, the console creates `Team1` and `Team2` if `teams.cfg` is missi
 Each successful `newmatch` saves the level, teams, and per-team goat counts to `user://rematch.cfg`. Run `rematch` to start a fresh match with the saved level, teams, and goat counts, with new random spawn positions and team colors. During a match, `reset` restores its starting positions and terrain.
 
 The active goat starts in goat-only mode. The camera holds at 2× on that goat for one second, then zooms out to 1× before returning control to the player.
+
+The match shuffles the teams and the goats within each team. Teams take turns in that order, each sending out its next surviving goat. A team with fewer goats still gets one turn each time through the team order.
+
+Walk, jump, and grapple before taking a shot. Firing a weapon starts a five-second retreat for the active goat. The Cannon starts retreat after its second shot. When retreat ends, the arena waits for projectiles, explosions, dirt, mines, and goats to settle. The camera then pans to each damaged goat and shows its health loss. A goat that reaches zero health is removed in a rocket-sized explosion. The arena waits again after each death blast and includes any new damage in the review. The last team with goats wins, and a match with no survivors ends in a draw.
 
 ## Project layout
 
