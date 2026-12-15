@@ -113,7 +113,7 @@ const ZOOM_PEAK_BLOCK_SIZE := 10.0
 const FRAME_ADVANCE_HOLD_MSEC := 250
 const RETREAT_SECONDS := 5.0
 const TURN_SETTLE_SECONDS := 0.15
-const DAMAGE_DISPLAY_SECONDS := 0.75
+const DAMAGE_DISPLAY_SECONDS := 1.5
 
 enum TurnPhase { PRACTICE, MOVE, RETREAT, WAIT, DAMAGE, FINISHED }
 
@@ -199,6 +199,7 @@ const ROCKET_SPEED_MULTIPLIER := 0.5
 const ROCKET_BLAST_RADIUS := 9
 const ROCKET_EXPLOSION_SCALE := 0.5
 const GOAT_DEATH_BLAST_DAMAGE := 25
+const FALL_DAMAGE := 5
 const Cannon := preload("res://Weapons/cannon.gd")
 const CANNON := preload("res://Weapons/cannon.tscn")
 const CANNON_SPREAD_DEGREES := 3.0
@@ -244,7 +245,6 @@ const TUNING_FLOORS := {
 @onready var offscreen_arrow: Sprite2D = $GoatIndicator/Arrow
 @onready var weapon_label: Label = $GoatIndicator/WeaponLabel
 @onready var match_status_label: Label = $GoatIndicator/MatchStatus
-@onready var damage_label: Label = $GoatIndicator/DamageLabel
 @onready var weapons_panel: Control = $WeaponsCanvas/Weapons
 @onready var current_weapon_label: Label = $WeaponsCanvas/Weapons/CurrentWeapon
 
@@ -357,6 +357,7 @@ var retreat_remaining := 0.0
 var turn_settle_elapsed := 0.0
 var pending_goat_damage: Dictionary[Goat, int] = {}
 var damage_goat: Goat
+var damage_start_health := 0
 var damage_display_remaining := 0.0
 var pending_frame_steps := 0
 var frame_step_started := false
@@ -830,10 +831,24 @@ func _move_goat(body: Goat, delta: float) -> float:
 	if body.position.x != target.x:
 		body.velocity.x = -body.velocity.x * bounce_restitution if body.is_bouncing else 0.0
 
-	if body.position.y > arena_bounds.end.y or body.position.x < -goat_body.size.x \
-			or body.position.x > arena_bounds.end.x + goat_body.size.x:
+	if _match_setup == null and _is_goat_out_of_bounds(body):
 		_respawn_goat(body)
 	return body.position.x - start.x
+
+
+func _is_goat_out_of_bounds(body: Goat) -> bool:
+	return body.position.y > arena_bounds.end.y or body.position.x < -goat_body.size.x \
+			or body.position.x > arena_bounds.end.x + goat_body.size.x
+
+
+func _handle_ground_impact(target: Goat, impact_velocity: Vector2, normal := Vector2.UP) -> void:
+	var hard_fall := target.has_ground_position \
+			and target.position.y - target.last_ground_position.y >= fall_control_loss_distance
+	super(target, impact_velocity, normal)
+	if _match_setup != null and hard_fall:
+		# Rebounds on this surface are part of the same landing.
+		target.last_ground_position = target.position
+		_record_goat_damage(target, FALL_DAMAGE)
 
 
 func _estimate_ground_normal(at: Vector2) -> Vector2:
@@ -878,8 +893,14 @@ func _knock_back_goat(amount: int, hit_direction: Vector2, target: Goat) -> void
 
 
 func _queue_goat_damage(amount: int, hit_direction: Vector2, target: Goat) -> void:
-	pending_goat_damage[target] = pending_goat_damage.get(target, 0) + amount
 	_knock_back_goat(amount, hit_direction, target)
+	_record_goat_damage(target, amount)
+
+
+func _record_goat_damage(target: Goat, amount: int) -> void:
+	pending_goat_damage[target] = pending_goat_damage.get(target, 0) + amount
+	if target == active_goat and (turn_phase == TurnPhase.MOVE or turn_phase == TurnPhase.RETREAT):
+		_begin_turn_wait()
 
 
 func _start_goat_bounce(target: Goat, kick: Vector2) -> void:
@@ -1288,6 +1309,7 @@ func _physics_process(delta: float) -> void:
 		target_marker.position = (target_marker.position + movement * TARGET_CURSOR_SPEED * delta).clamp(
 			arena_bounds.position, arena_bounds.end - Vector2.ONE
 		)
+	var fallen_goats: Array[Goat] = []
 	for target in goats:
 		target.grapple_bounce_cooldown = maxf(0.0, target.grapple_bounce_cooldown - delta)
 		if target == dragged_goat or target.status == Goat.Status.DEAD:
@@ -1296,8 +1318,15 @@ func _physics_process(delta: float) -> void:
 			_step_grapple(delta)
 		else:
 			_step_goat(target, delta, direction if target == active_goat else 0.0)
+		if _match_setup != null and _is_goat_out_of_bounds(target):
+			fallen_goats.append(target)
+	# Defeating a goat removes it from the arena roster.
+	for target in fallen_goats:
+		_defeat_fallen_goat(target)
 	_step_match_turn(delta)
 	if active_goat == null:
+		if laser_line.visible:
+			_step_laser(delta)
 		return
 	if not camera_follow_armed and (grapple_attached or not is_zero_approx(direction) or active_goat.jump_launch_speed > 0.0):
 		camera_follow_armed = true
@@ -1381,15 +1410,28 @@ func _begin_retreat() -> void:
 	_update_weapon_selection()
 
 
+func _begin_turn_wait() -> void:
+	turn_phase = TurnPhase.WAIT
+	retreat_remaining = 0.0
+	turn_settle_elapsed = 0.0
+	cannon_followup_pending = false
+	if active_goat != null:
+		_clear_target()
+		_cancel_jump()
+		jump_unavailable = false
+		is_charging_shot = false
+		shot_released = false
+		active_goat.mode = Goat.Mode.GOAT_ONLY
+		_update_charge_meters()
+		_update_weapon_selection()
+
+
 func _step_match_turn(delta: float) -> void:
 	match turn_phase:
 		TurnPhase.RETREAT:
 			retreat_remaining = maxf(0.0, retreat_remaining - delta)
 			if is_zero_approx(retreat_remaining):
-				turn_phase = TurnPhase.WAIT
-				turn_settle_elapsed = 0.0
-				_cancel_jump()
-				jump_unavailable = false
+				_begin_turn_wait()
 		TurnPhase.WAIT:
 			if _arena_has_settled(delta):
 				turn_phase = TurnPhase.DAMAGE
@@ -1428,12 +1470,16 @@ func _turn_simulation_finished() -> bool:
 func _step_damage_review(delta: float) -> void:
 	if damage_display_remaining > 0.0:
 		damage_display_remaining = maxf(0.0, damage_display_remaining - delta)
+		if is_zero_approx(damage_display_remaining):
+			damage_display_remaining = 0.0
+		var progress := 1.0 - damage_display_remaining / DAMAGE_DISPLAY_SECONDS
+		damage_goat.set_displayed_health(lerpf(damage_start_health, damage_goat.health, progress))
+		$Nameplates.damage_progress = progress
 		if damage_display_remaining == 0.0:
-			damage_label.hide()
+			$Nameplates.hide_damage()
 			if damage_goat.health == 0:
 				_remove_dead_goat(damage_goat)
-				turn_phase = TurnPhase.WAIT
-				turn_settle_elapsed = 0.0
+				_begin_turn_wait()
 			damage_goat = null
 		return
 	if not _arena_has_settled(delta):
@@ -1443,10 +1489,10 @@ func _step_damage_review(delta: float) -> void:
 			_set_camera_target(damage_goat.global_position)
 			var amount := pending_goat_damage[damage_goat]
 			pending_goat_damage.erase(damage_goat)
+			damage_start_health = damage_goat.health
 			damage_goat.health -= amount
-			damage_label.text = "-%d HP  ·  %d left" % [amount, damage_goat.health]
-			damage_label.reset_size()
-			damage_label.show()
+			damage_goat.set_displayed_health(damage_start_health)
+			$Nameplates.show_damage(damage_goat, amount)
 			damage_display_remaining = DAMAGE_DISPLAY_SECONDS
 	elif pending_goat_damage.is_empty():
 		if team_turn_order.size() <= 1:
@@ -1474,15 +1520,11 @@ func _update_match_status() -> void:
 		TurnPhase.WAIT:
 			match_status_label.text = "Waiting for the arena to settle"
 		TurnPhase.DAMAGE:
-			match_status_label.text = "Damage"
+			match_status_label.hide()
+			return
 		TurnPhase.FINISHED:
 			match_status_label.text = "Draw" if team_turn_order.is_empty() else "%s wins" % team_turn_order[0].team_name
 	match_status_label.show()
-	if damage_label.visible:
-		var screen := get_viewport_rect()
-		var anchor := damage_goat.get_global_transform_with_canvas() * Vector2(0, -64)
-		var origin := anchor - damage_label.size * Vector2(0.5, 1.0)
-		damage_label.position = origin.clamp(screen.position, screen.end - damage_label.size).round()
 
 
 func _cycle_goat(step: int) -> void:
@@ -1531,13 +1573,27 @@ func _on_goat_died(target: Goat) -> void:
 		_remove_dead_goat(target)
 
 
+func _defeat_fallen_goat(target: Goat) -> void:
+	if target == damage_goat:
+		if damage_display_remaining > 0.0:
+			$Nameplates.hide_damage()
+			damage_display_remaining = 0.0
+		damage_goat = null
+		_cancel_goat_camera_transition()
+	var was_active := target == active_goat
+	target.health = 0
+	if _can_move_on_turn() and (was_active or team_turn_order.size() <= 1):
+		_begin_turn_wait()
+
+
 func _remove_dead_goat(target: Goat) -> void:
 	if target == dragged_goat:
 		dragged_goat = null
 	var hurtbox := target.get_hurtbox()
-	_queue_item_blast(
-		hurtbox.collider.global_position, GOAT_DEATH_BLAST_DAMAGE, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE
-	)
+	if not _is_goat_out_of_bounds(target):
+		_queue_item_blast(
+			hurtbox.collider.global_position, GOAT_DEATH_BLAST_DAMAGE, ROCKET_BLAST_RADIUS, ROCKET_EXPLOSION_SCALE
+		)
 	_interrupt_rocket_burst(target)
 	if opening_nameplate_goat == target:
 		opening_nameplate_goat = null

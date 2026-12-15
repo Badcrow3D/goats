@@ -3,22 +3,23 @@ Goats 2 title screen logo, related to icon maybe, or draw Goats2 terrain with gr
 + Sound and music 
 + ambient sounds and loops
 
-check previous change to allow jump off wall on grapple rope not just ground
-laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
-turret needs more animation, activation light and aiming, explosion frame
-army bunker things, buildings on level
-dirt color use level image pixels
-turret should have activation delay
-camera upgrades for homing and airstrike
-
 + health, +25 health not past maximum, can be destroyed
 + crate, hides random, for now health or mine, can break to reveal from weapon or walking, parachutes down later, could also provide weapon or ammo when limited in future
 + mushroom, health over time or poison over time, can be destroyed, grows from ground
 + buttons
 
+laser stop before terrain a few pixels, draw a red pixel circle at end of laser, scorch edges
+army bunker things, buildings on level
+dirt color and scorch use level image pixels
+check previous change to allow jump off wall on grapple rope not just ground
+turret needs more animation, activation light and aiming, explosion frame
+turret should have activation delay
+camera upgrades for homing and airstrike
+
 on activate new goat or begin match, swish active bottom goat name plate so that it starts a bit higher up and then goes down to its destination, hide old nameplate right away
 when paused show pause message
 when console open pause and show message
+add console help command or review of command
 
 + goat pixel emoji face reactions instead of voices, still add sound effects
 + targets and goals objects
@@ -28,24 +29,21 @@ check and address goat out of arena
 turn, team and goat announcement, countdown timer, turn ready countdown
 
 status numbers, -yellow damage, +green healing, -purple poison
-delay damage indicators until end of turn, focus one goat at a time and subtract health
-fly damage numbers up when taking damage
 knock health bar portions off when taking damage, flash it white
 fly saddle team color square off with bounce on death, after settle raise team colored flag
 on goat death make them bounce up and then fall back down behind terrain maybe
 
 falling damage, ends turn, adjust bouncing
 turn time limit, time display
-retreat time after shot, then turn ends, player switch notice
+
+background parallax layers
+ambient butterflies, maybe other critters
 
 check stuck into terrain while swinging glitches
 dirt settling is frame rate dependent in current form
 tall pixel towers of dirt should fall
 dirt falling in air dissapears after some time
 
-ambient butterflies, maybe other critters
-
-background parallax layers
 4k screen res should scale game 2x more to be 1920x1080 equivelent
 
 ------------------------------------
@@ -56,6 +54,9 @@ Teams: add team, remove team, Edit team
 Edit team: team name, 12 goat names, save, cancel, back
 
 ------------------------------------
+
+supporter pack helmet boots $1
+vip pack crown glasses shoes $2
 
 Walk Q, Cycle Shift, Grapple E, 
 1 Missile 2 Grenade 3 Rockets 4 Cannon 5 Laser 6 Homing 7 Airstrike

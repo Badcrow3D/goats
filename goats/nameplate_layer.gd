@@ -6,23 +6,30 @@ const PLATE_GAP := 4.0
 const ACTIVE_GOAT_PLATE_MARGIN := 10.0
 const PLATE_REAPPEAR_DELAY := 1.0
 const ACTIVE_PLATE_BOTTOM_MARGIN := 12.0
+const DAMAGE_LABEL_GAP := 4.0
+const DAMAGE_RISE := 100.0
+
+@onready var _plates: Node2D = $Plates
+@onready var _damage_label: Label = $DamageLabel
 
 var active_goat: Goat
 var show_active_goat_hud := true
 var weapons_panel: Control
+var damage_progress := 0.0
 
 var _anchors: Dictionary[Goat, Vector2] = {}
 var _clear_elapsed: Dictionary[Goat, float] = {}
 var _last_rects: Dictionary[Goat, Rect2] = {}
 var _plate_scale := MAX_PLATE_SCALE
 var _hud_goat: Goat
+var _damage_goat: Goat
 
 
 func track_goat(goat: Goat) -> void:
 	var plate := goat.nameplate
 	var bottom_center := Vector2(plate.size.x * 0.5, plate.size.y)
 	_anchors[goat] = plate.position + bottom_center
-	plate.reparent(self, false)
+	plate.reparent(_plates, false)
 	plate.scale = Vector2.ONE * maxi(_plate_scale, 1)
 	goat.tree_exiting.connect(_remove_goat.bind(goat), CONNECT_ONE_SHOT)
 	plate.position = _preferred_rect(goat).position
@@ -30,14 +37,33 @@ func track_goat(goat: Goat) -> void:
 
 func cycle_size() -> void:
 	_plate_scale = wrapi(_plate_scale - 1, 0, MAX_PLATE_SCALE + 1)
-	visible = _plate_scale > 0
-	if visible:
+	_plates.visible = _plate_scale > 0
+	if _plates.visible:
 		for goat in _anchors:
 			goat.nameplate.scale = Vector2.ONE * _plate_scale
 
 
+func show_damage(goat: Goat, amount: int) -> void:
+	_damage_goat = goat
+	# Keep the reviewed nameplate visible when the player has hidden the others.
+	goat.nameplate.reparent(self, false)
+	goat.nameplate.modulate.a = 1.0
+	damage_progress = 0.0
+	_damage_label.text = "-%d" % amount
+	_damage_label.reset_size()
+	_damage_label.show()
+	_last_rects.clear()
+
+
+func hide_damage() -> void:
+	_damage_goat.nameplate.reparent(_plates, false)
+	_damage_goat = null
+	_damage_label.hide()
+	_last_rects.clear()
+
+
 func goat_at_screen_point(point: Vector2) -> Goat:
-	if not visible:
+	if not _plates.visible:
 		return null
 	var hit: Goat
 	for goat in _anchors:
@@ -54,11 +80,15 @@ func goat_at_screen_point(point: Vector2) -> Goat:
 
 func _process(delta: float) -> void:
 	_update_hud_nameplate()
-	if not visible:
+	if not _plates.visible:
 		_clear_elapsed.clear()
-		return
 	_layout_plates()
-	if not is_instance_valid(active_goat):
+	if _damage_goat != null:
+		var plate := _damage_goat.nameplate
+		var x := plate.position.x + (plate.size.x * plate.scale.x - _damage_label.size.x) * 0.5
+		var y := plate.position.y - _damage_label.size.y - DAMAGE_LABEL_GAP - DAMAGE_RISE * damage_progress
+		_damage_label.position = Vector2(x, y).round()
+	if not _plates.visible or not is_instance_valid(active_goat):
 		return
 	var goat_to_screen := active_goat.get_global_transform_with_canvas()
 	var nearby := (goat_to_screen * Rect2(active_goat.bitmap_body_rect())).grow(ACTIVE_GOAT_PLATE_MARGIN)
@@ -85,11 +115,11 @@ func _process(delta: float) -> void:
 
 func _update_hud_nameplate() -> void:
 	var next_hud_goat: Goat
-	if visible and show_active_goat_hud and is_instance_valid(active_goat) and _anchors.has(active_goat):
+	if _plates.visible and show_active_goat_hud and is_instance_valid(active_goat) and _anchors.has(active_goat):
 		next_hud_goat = active_goat
 	if _hud_goat != next_hud_goat:
 		if is_instance_valid(_hud_goat):
-			_hud_goat.nameplate.reparent(self, false)
+			_hud_goat.nameplate.reparent(_plates, false)
 		_hud_goat = next_hud_goat
 		if _hud_goat != null:
 			_hud_goat.nameplate.reparent(weapons_panel.get_parent(), false)
@@ -109,9 +139,17 @@ func _update_hud_nameplate() -> void:
 
 func _layout_plates() -> void:
 	var rects: Dictionary[Goat, Rect2] = {}
-	for goat in _anchors:
-		if goat != _hud_goat and goat.nameplate.visible:
-			rects[goat] = _preferred_rect(goat)
+	if _damage_goat != null:
+		var rect := _preferred_rect(_damage_goat)
+		var view := get_viewport().get_visible_rect()
+		var maximum := view.end - rect.size
+		var minimum := view.position + Vector2(0, _damage_label.size.y + DAMAGE_LABEL_GAP + DAMAGE_RISE)
+		rect.position = rect.position.clamp(minimum.min(maximum), maximum)
+		rects[_damage_goat] = rect
+	if _plates.visible:
+		for goat in _anchors:
+			if goat != _hud_goat and goat != _damage_goat and goat.nameplate.visible:
+				rects[goat] = _preferred_rect(goat)
 	if rects == _last_rects:
 		return
 	_last_rects = rects

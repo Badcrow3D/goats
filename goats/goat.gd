@@ -92,7 +92,7 @@ var queue_damage: Callable
 	set(value):
 		health = maxi(value, 0)
 		if is_node_ready():
-			_update_health_bar()
+			set_displayed_health(health)
 			if not Engine.is_editor_hint() and health == 0 and status != Status.DEAD:
 				status = Status.DEAD
 				died.emit()
@@ -156,7 +156,7 @@ func _ready() -> void:
 	_bounce_pose.material = _sprite.material
 	_bounce_pose.scale = _sprite.scale
 	_apply_palette()
-	_update_health_bar()
+	set_displayed_health(health)
 	_apply_mode_layers()
 	if not Engine.is_editor_hint():
 		_add_idle_animations()
@@ -228,8 +228,8 @@ func _apply_palette() -> void:
 	_health_bar.color = team_color
 
 
-func _update_health_bar() -> void:
-	_health_bar.size.x = _full_health_width * clampf(health / 100.0, 0.0, 1.0)
+func set_displayed_health(value: float) -> void:
+	_health_bar.size.x = _full_health_width * clampf(value / 100.0, 0.0, 1.0)
 
 
 func set_nameplate_visible(visible_on_goat: bool) -> void:
